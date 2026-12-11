@@ -530,9 +530,33 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
           : _scaleCtrl.text.trim(),
     );
 
-    final ruleSnapshot = VerifiedRuleCatalog.allRules
-        .map((r) => r.toSnapshotJson())
-        .toList();
+    final executedResults =
+        _bundleEvaluation?.results.where((r) => r.executed).toList() ??
+        const [];
+    final ruleSnapshot = executedResults.isNotEmpty
+        ? executedResults
+              .map(
+                (r) => {
+                  'ruleId': r.ruleId,
+                  'ruleCode': r.ruleCode,
+                  'clauseReference': r.clauseReference,
+                  'versionId': r.versionId,
+                  'versionTag': r.versionTag,
+                  'sourceReference': r.sourceReference,
+                  'effectiveFrom': r.effectiveFrom,
+                  'effectiveTo': r.effectiveTo,
+                  'verificationStatus': r.verificationStatus.code,
+                  'approvalStatus': r.approvalStatus.code,
+                  'referenceDate': r.referenceDate,
+                  'evaluatedAtUtc': r.evaluatedAtUtc.toIso8601String(),
+                  'status': r.status.code,
+                  'executed': true,
+                },
+              )
+              .toList()
+        : VerifiedRuleCatalog.eligibleRules
+              .map((r) => r.toSnapshotJson())
+              .toList();
     final ocrSnapshot = _declarations
         .map(
           (d) => {
