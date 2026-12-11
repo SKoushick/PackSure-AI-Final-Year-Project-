@@ -10,8 +10,8 @@
 | Multi-Panel Camera Capture | Simulated | Completed and verified | Replace SVG artwork with Capacitor Camera / file upload & live panel checklist | P0 | Member 1 |
 | Smart Camera Image Quality Gate (OpenCV) | Simulated | Completed and verified | Implement real OpenCV Laplacian blur, HSV glare, luminance & missing-panel IQA | P0 | Member 2 |
 | Real OCR & Declaration Field Parser | Simulated | Completed and verified | Integrate PaddleOCR + geometric/regex parser returning real bboxes & confidences | P0 | Member 2 |
-| Dataset Collection & Ground-Truth Annotation | Not implemented | Completed and verified | Collect 160–240 multi-panel SKUs across 6 categories + brand-grouped splits | P0 | Member 2 & All |
-| Legal Compliance Matrix (Gazette-Verified) | Simulated | Completed and verified | Replace 4 `DEMO` rules with DoCA/IndiaCode verified LM (PC) Rules 2011 + URLs | P0 | Member 3 |
+| Dataset Collection & Ground-Truth Annotation | Partially implemented | Completed and verified | Collection protocol, JSON schema & eval plan defined; physical SKU image capture (`160–240` SKUs) still pending | P0 | Member 2 & All |
+| Legal Compliance Matrix (Gazette-Verified) | Partially implemented | Completed and verified | Core LM Act 2009 & 2017–2023 G.S.R. amendments verified; Rule 19 MPE table & 2026 `6(10k)` G.S.R. `PENDING_VERIFICATION` | P0 | Member 3 |
 | Legal Rule Version Engine & Temporal Resolver | Partially implemented | Completed and verified | Move from JS demo array to Python temporal engine (`effective_from/to`) + PostgreSQL | P0 | Member 3 & Member 4 |
 | Context-Aware Validation & Dynamic Rule 26 | Partially implemented | Completed and verified | Evaluate category, pkg type, qty, channel, date & verified Rule 26 predicates | P0 | Member 3 |
 | Immutable Inspection Snapshots (SHA-256) | Partially implemented | Completed and verified | Persist frozen rule JSON + OCR payload + SHA-256 hash in PostgreSQL | P0 | Member 3 & Member 4 |
