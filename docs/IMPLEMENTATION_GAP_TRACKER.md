@@ -12,7 +12,7 @@
 | Real OCR & Declaration Field Parser | Simulated | Completed and verified | Integrate PaddleOCR + geometric/regex parser returning real bboxes & confidences | P0 | Member 2 |
 | Dataset Collection & Ground-Truth Annotation | Partially implemented | Completed and verified | Collection protocol, JSON schema & eval plan defined; physical SKU image capture (`160–240` SKUs) still pending | P0 | Member 2 & All |
 | Legal Compliance Matrix (Gazette-Verified) | Partially implemented | Completed and verified | Core LM Act 2009 & 2017–2023 G.S.R. amendments verified; Rule 19 MPE table & 2026 `6(10k)` G.S.R. `PENDING_VERIFICATION` | P0 | Member 3 |
-| Legal Rule Version Engine & Temporal Resolver | Partially implemented | Completed and verified | Move from JS demo array to Python temporal engine (`effective_from/to`) + PostgreSQL | P0 | Member 3 & Member 4 |
+| Legal Rule Version Engine & Temporal Resolver | Partially implemented | Completed and verified | Phase 3 DB/JSON design complete (`legal_rule_versions`, `inspection_snapshots`); Python engine implementation pending Phase 6 | P0 | Member 3 & Member 4 |
 | Context-Aware Validation & Dynamic Rule 26 | Partially implemented | Completed and verified | Evaluate category, pkg type, qty, channel, date & verified Rule 26 predicates | P0 | Member 3 |
 | Immutable Inspection Snapshots (SHA-256) | Partially implemented | Completed and verified | Persist frozen rule JSON + OCR payload + SHA-256 hash in PostgreSQL | P0 | Member 3 & Member 4 |
 | Inspector 7-Step Workflow & Override Audit | Partially implemented | Completed and verified | Wire all 7 steps to FastAPI; enforce mandatory override reason & DB audit logs | P0 | Member 1 & Member 4 |

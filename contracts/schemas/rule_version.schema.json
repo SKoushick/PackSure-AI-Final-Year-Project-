@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LegalRuleVersionContract",
+  "type": "object",
+  "required": [
+    "rule_id",
+    "act_or_rule",
+    "clause_reference",
+    "requirement",
+    "required_declaration_field",
+    "applicability_conditions",
+    "exemptions",
+    "effective_from",
+    "gazette_notification_no",
+    "official_source_url",
+    "verification_status",
+    "rule_version",
+    "approval_status"
+  ],
+  "properties": {
+    "rule_id": { "type": "string" },
+    "act_or_rule": { "type": "string" },
+    "clause_reference": { "type": "string" },
+    "requirement": { "type": "string" },
+    "required_declaration_field": { "type": "string" },
+    "applicability_conditions": { "type": "object" },
+    "exemptions": { "type": "object" },
+    "effective_from": { "type": "string", "format": "date" },
+    "effective_to": { "type": ["string", "null"], "format": "date" },
+    "gazette_notification_no": { "type": ["string", "null"] },
+    "official_source_url": { "type": "string", "format": "uri" },
+    "verification_status": {
+      "type": "string",
+      "enum": ["VERIFIED_OFFICIAL", "PENDING_VERIFICATION", "DEMO_ONLY"]
+    },
+    "rule_version": { "type": "string" },
+    "approval_status": {
+      "type": "string",
+      "enum": ["DRAFT", "APPROVED", "DEPRECATED"]
+    }
+  },
+  "additionalProperties": false
+}
