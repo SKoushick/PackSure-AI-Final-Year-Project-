@@ -21,3 +21,8 @@
 | **LM-R22-SCH1** | Rule 2(e), Rule 22, First Schedule Table-I | Net quantity deficiency within MPE brackets (`9%` to `1.0%`) | Non-exempt pre-packaged commodities | Rule 3, Rule 26 | 2011-04-01 | `LSR-02` | `VERIFIED` *(Fifth Sch. sampling `PENDING_VERIFICATION`)* | Advisory comparison only (`MANUAL_REVIEW_REQUIRED`) | Inspector uses calibrated scale & lot sampling |
 | **LM-R26-A** | Rule 26(a) | Small-pack exemption ($\le 10\text{ g/ml}$) | Weight/measure packs $\le 10\text{ g/ml}$ | Tobacco & tobacco products (`VERIFIED`); pan masala (`LSR-07` `PENDING_VERIFICATION`) | 2011-04-01 | `LSR-02` *(LSR-07 pending)* | `VERIFIED` *(base)* / `PENDING_VERIFICATION` *(pan masala)* | Base exemption for non-tobacco; pan masala flagged `UNABLE_TO_VERIFY` until `G.S.R. 881(E)` PDF checked | Inspector confirms product category |
 | **LM-R26-BC** | Rule 26(b), 26(c) | Exemptions for hotel/restaurant fast food & DPCO drugs | Fast food; DPCO formulations | Medical devices declared as drugs | 2011-04-01 | `LSR-02` | `VERIFIED` | Evaluate only when explicit category matches | Inspector confirms DPCO / restaurant status |
+
+---
+
+### Phase 6D-1 Reconciliation Audit Note (12 December 2026)
+- No rules were promoted to `VERIFIED` during Phase 6D-1 because raw Gazette PDF binaries for `881(E)`, `128(E)`, `312(E)`, `418(E)`, `826(E)`, `Rule 6(1)(da)`, `Rule 26(e)`, and `Fifth Schedule` remain uninspected. All execution guards in `VerifiedRuleCatalog` remain unchanged.

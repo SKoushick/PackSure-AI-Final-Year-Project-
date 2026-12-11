@@ -14,3 +14,9 @@ Every amendment is aligned with `LEGAL_SOURCE_REGISTER.md`. Notifications whose 
 | **27 Apr 2026** | `G.S.R. 312(E)` | LM (PC) Second Amendment Rules, 2026 | *1 Jul 2027 (reported)* | Reported substitution of Rule 6(10A) setting commencement to 1 Jul 2027. *(Gazette PDF pending.)* | `PENDING_VERIFICATION` |
 | **29 May 2026** | `G.S.R. 418(E)` | LM (PC) Third Amendment Rules, 2026 | *29 May 2026 (reported)* | Reported AEO Tier-2/3 bonded warehouse labelling & Responsible Director disclosure. *(PDF link returned HTML wrapper.)* | `PENDING_VERIFICATION` |
 | **21 Sep 2026** | `G.S.R. 826(E)` | LM (PC) Fourth Amendment Rules, 2026 | *21 Sep 2026 (reported)* | Reported Rule 6(4A)(d) cosmetics/toiletries veg/non-veg dot & Rule 6(8) omission. *(Sources conflict: mandatory vs. voluntary; Gazette PDF pending.)* | `CONFLICTING_SOURCES` |
+
+---
+
+### Phase 6D-1 Reconciliation Audit Note (12 December 2026)
+- Verified that `G.S.R. 881(E)`, `128(E)`, `312(E)`, `418(E)`, and `826(E)` raw Gazette PDFs could not be retrieved in this non-browser shell; all five remain `PENDING_VERIFICATION` / `CONFLICTING_SOURCES` and inactive.
+- Confirmed active source conflict on `G.S.R. 826(E)` (mandatory vs. voluntary cosmetics veg/non-veg dot).

@@ -17,3 +17,10 @@
 | **LSR-10** | LM (PC) Third Amendment Rules, 2026 — `G.S.R. 418(E)` | DoCA / Gazette | 29 May 2026 | 29 May 2026 *(reported)* | `https://consumeraffairs.gov.in/public/upload/files/the-legal-metrology-packaged-commodities-third-amendment-rules-2026-29-05-2026.pdf` | *Returned HTML wrapper; PDF binary not yet retrieved* | `PENDING_VERIFICATION` |
 | **LSR-11** | LM (PC) Fourth Amendment Rules, 2026 — `G.S.R. 826(E)` | DoCA / Gazette | 21 Sep 2026 | 21 Sep 2026 *(reported)* | `https://consumeraffairs.gov.in` | *Conflicting summaries (mandatory vs. voluntary veg/non-veg dot); PDF binary pending* | `CONFLICTING_SOURCES` |
 | **LSR-12** | Consolidated LM (PC) Rules, 2011 PDF & Fifth Schedule | DoCA / eGazette | — | — | `https://egazette.gov.in` | *Rule 26(e), Rule 6(1)(da) & Fifth Schedule PDF check pending* | `PENDING_VERIFICATION` |
+
+---
+
+### Phase 6D-1 Reconciliation Audit Note (12 December 2026)
+- Direct `curl` PDF retrieval from `consumeraffairs.gov.in` returned an HTML portal wrapper (`145,707` bytes), and `egazette.gov.in` requires interactive browser session handling.
+- All 5 notifications (`G.S.R. 881(E)`, `128(E)`, `312(E)`, `418(E)`, `826(E)`) plus `Rule 6(1)(da)`, `Rule 26(e)`, and `Fifth Schedule` remain `PENDING_VERIFICATION` or `CONFLICTING_SOURCES` and **inactive** in `VerifiedRuleCatalog`.
+- See `docs/legal/PHASE_6D_1_GAZETTE_RECONCILIATION_REPORT.md` for the full reconciliation matrix.

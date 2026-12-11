@@ -15,3 +15,9 @@ The following items remain `PENDING_VERIFICATION` or `CONFLICTING_SOURCES` after
    - Single-package weight checks against First Schedule Table-I are advisory (`MANUAL_REVIEW_REQUIRED`) until Fifth Schedule sample-size and average-error rules are verified.
 5. **Central Rules vs. State Enforcement Procedures:**
    - Compounding fees and officer powers vary by State Legal Metrology (Enforcement) Rules and remain outside automated central rule evaluation.
+
+---
+
+### Phase 6D-1 Reconciliation Audit Note (12 December 2026)
+- All 5 unresolved items (`881(E)`, `128(E)`/`312(E)`, `418(E)`, `826(E)` conflict, `Rule 6(1)(da)`/`26(e)`/`Fifth Schedule`) remain open because raw Gazette PDFs could not be downloaded outside an interactive browser session.
+- **Required Manual Step:** Team member to download the official PDFs from `egazette.gov.in` / `consumeraffairs.gov.in` in a browser and record exact page/paragraph citations before activating any of these rules.

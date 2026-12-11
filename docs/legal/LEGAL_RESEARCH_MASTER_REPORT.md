@@ -58,3 +58,9 @@ Inspected `mobile/lib/core/legal_engine/local_validation_helpers.dart`, `docs/LE
 - `local_validation_helpers.dart` contains `DEMO_ONLY` validation functions and a hardcoded `demoCategories = {'Spices', 'Snacks', 'Others'}` check in `evaluateRule26Exemption`.
 - No temporal resolution against `inspection.referenceDate`, no `LegalRuleVersions` DB execution guard (`verificationStatus == 'VERIFIED_OFFICIAL' && approvalStatus == 'APPROVED'`), and no `saleChannel` separation exist yet in runtime code.
 - Database tables in `tables.dart` already support versioned rules, sources, effective dates, and SHA-256 snapshots without schema changes.
+
+---
+
+## 6. Phase 6D-1 Gazette Reconciliation Note (12 December 2026)
+- Audited `G.S.R. 881(E)`, `128(E)`, `312(E)`, `418(E)`, `826(E)`, `Rule 6(1)(da)`, `Rule 26(e)`, and `Fifth Schedule` (`docs/legal/PHASE_6D_1_GAZETTE_RECONCILIATION_REPORT.md`).
+- Because raw Gazette PDF binaries could not be retrieved directly (`consumeraffairs.gov.in` returned an HTML SPA wrapper), no pending/conflicting rules were activated. All 12 active rules and 7 guarded inactive rules in `VerifiedRuleCatalog` remain unchanged.
