@@ -135,6 +135,17 @@ class _InspectorShellState extends ConsumerState<InspectorShell> {
         future: Future.wait([inspRepo.listInspections(), cmpRepo.listComplaints()])
             .then((vals) => (vals[0] as List<Inspection>, vals[1] as List<Complaint>)),
         builder: (context, snap) {
+          if (snap.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text('Error loading local dashboard: ${snap.error}'),
+              ),
+            );
+          }
+          if (snap.connectionState == ConnectionState.waiting && !snap.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
           final inspections = snap.data?.$1 ?? [];
           final complaints = snap.data?.$2 ?? [];
           final openComplaints =
@@ -283,6 +294,12 @@ class _InspectorShellState extends ConsumerState<InspectorShell> {
       return FutureBuilder<List<Complaint>>(
         future: cmpRepo.listComplaints(),
         builder: (context, snap) {
+          if (snap.hasError) {
+            return Center(child: Text('Error loading local complaints: ${snap.error}'));
+          }
+          if (snap.connectionState == ConnectionState.waiting && !snap.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
           final items = snap.data ?? [];
           if (items.isEmpty) {
             return const Center(child: Text('No citizen complaints in SQLite.'));
@@ -319,16 +336,20 @@ class _InspectorShellState extends ConsumerState<InspectorShell> {
                       Row(
                         children: [
                           OutlinedButton(
-                            onPressed: () async {
-                              await cmpRepo.updateStatus(
-                                complaintId: c.id,
-                                actorId: 'demo-inspector-1',
-                                newStatus: 'Resolved',
-                                note: 'Resolved locally by inspector',
-                              );
-                              setState(() {});
-                            },
-                            child: const Text('Resolve'),
+                            onPressed: c.currentStatus == 'Resolved'
+                                ? null
+                                : () async {
+                                    await cmpRepo.updateStatus(
+                                      complaintId: c.id,
+                                      actorId: 'demo-inspector-1',
+                                      newStatus: 'Resolved',
+                                      note: 'Resolved locally by inspector',
+                                    );
+                                    setState(() {});
+                                  },
+                            child: Text(
+                              c.currentStatus == 'Resolved' ? 'Resolved' : 'Resolve',
+                            ),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -392,6 +413,12 @@ class _InspectorShellState extends ConsumerState<InspectorShell> {
                 status: _caseFilter,
               ),
               builder: (context, snap) {
+                if (snap.hasError) {
+                  return Center(child: Text('Error loading case history: ${snap.error}'));
+                }
+                if (snap.connectionState == ConnectionState.waiting && !snap.hasData) {
+                  return const Center(child: CircularProgressIndicator());
+                }
                 final items = snap.data ?? [];
                 if (items.isEmpty) {
                   return const Center(child: Text('No matching local inspections.'));

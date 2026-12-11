@@ -146,8 +146,10 @@ class LegalRuleVersions extends Table {
 class Complaints extends Table {
   TextColumn get id => text()();
   TextColumn get complaintCode => text().unique()();
+  @ReferenceName('customerComplaints')
   TextColumn get customerId =>
       text().references(Users, #id, onDelete: KeyAction.restrict)();
+  @ReferenceName('assignedComplaints')
   TextColumn get assignedInspectorId => text()
       .nullable()
       .references(Users, #id, onDelete: KeyAction.setNull)();

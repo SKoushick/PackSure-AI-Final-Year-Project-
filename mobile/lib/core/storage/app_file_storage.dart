@@ -21,6 +21,12 @@ class AppFileStorage {
     required List<int> bytes,
     String extension = 'jpg',
   }) async {
+    if (inspectionId.trim().isEmpty) {
+      throw ArgumentError.value(inspectionId, 'inspectionId', 'Must not be empty');
+    }
+    if (bytes.isEmpty) {
+      throw ArgumentError.value(bytes, 'bytes', 'Image bytes must not be empty');
+    }
     final root = await _rootDir();
     final dir = Directory(p.join(root.path, 'packsure_media', inspectionId));
     if (!await dir.exists()) {
@@ -37,6 +43,12 @@ class AppFileStorage {
     required String inspectionId,
     required String content,
   }) async {
+    if (inspectionId.trim().isEmpty) {
+      throw ArgumentError.value(inspectionId, 'inspectionId', 'Must not be empty');
+    }
+    if (content.trim().isEmpty) {
+      throw ArgumentError.value(content, 'content', 'Report content must not be empty');
+    }
     final root = await _rootDir();
     final dir = Directory(p.join(root.path, 'packsure_reports', inspectionId));
     if (!await dir.exists()) {

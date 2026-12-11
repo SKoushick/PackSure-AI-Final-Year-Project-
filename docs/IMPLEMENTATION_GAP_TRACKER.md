@@ -5,7 +5,7 @@
 
 | Module | Existing Status | Required Status | Gap | Priority | Responsible Member |
 |---|---|---|---|---|---|
-| Mobile Design System & 3-Role UI Shell (React Ref -> Flutter) | Completed and verified | Completed and verified | Phase 4B 23-table Drift SQLite, 8 Repositories, Inspector 7-step, Customer (EN/HI/TA) & Seller workflows built & tested (`app-debug.apk`) | P0 | Member 1 |
+| Mobile Design System & 3-Role UI Shell (React Ref -> Flutter) | Partially implemented | Completed and verified | Phase 4C stabilized (`6/6` tests, `0` analyzer/Drift warnings, `app-debug.apk` built); physical Android USB device testing pending user phone connection | P0 | Member 1 |
 | Auth & Local Access / Optional Cloud RBAC | Simulated | Completed and verified | Implement local PIN/biometrics + `flutter_secure_storage` + `local_roles` (SQLite) & optional FastAPI JWT RBAC | P0 | Member 1 & Member 4 |
 | Multi-Panel Camera Capture | Simulated | Completed and verified | Implement Flutter `camera` plugin Front/Back/Side capture to app-private storage | P0 | Member 1 |
 | Smart Camera Image Quality Gate (OpenCV) | Simulated | Completed and verified | Integrate on-device OpenCV IQA (blur, glare, brightness, missing-panel check) | P0 | Member 2 & Member 1 |

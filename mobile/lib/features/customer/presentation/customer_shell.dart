@@ -71,22 +71,41 @@ class _CustomerShellState extends ConsumerState<CustomerShell> {
   }
 
   Future<void> _submitComplaint() async {
-    await ref.read(complaintRepoProvider).submitComplaint(
-          customerId: 'demo-customer-1',
-          productName: _prodCtrl.text.trim(),
-          category: 'Biscuits',
-          storeLocation: _locCtrl.text.trim(),
-          reason: _reasonCtrl.text.trim(),
-          description: _descCtrl.text.trim().isEmpty
-              ? 'Customer local complaint'
-              : _descCtrl.text.trim(),
-        );
-    _descCtrl.clear();
-    if (!mounted) return;
-    setState(() => _tabIndex = 3);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Complaint saved locally in SQLite')),
-    );
+    final prodName = _prodCtrl.text.trim();
+    final loc = _locCtrl.text.trim();
+    if (prodName.isEmpty || loc.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Product name and store location are required')),
+      );
+      return;
+    }
+
+    try {
+      await ref.read(complaintRepoProvider).submitComplaint(
+            customerId: 'demo-customer-1',
+            productName: prodName,
+            category: 'Biscuits',
+            storeLocation: loc,
+            reason: _reasonCtrl.text.trim().isEmpty
+                ? 'General Label Discrepancy'
+                : _reasonCtrl.text.trim(),
+            description: _descCtrl.text.trim().isEmpty
+                ? 'Customer local complaint'
+                : _descCtrl.text.trim(),
+          );
+      _descCtrl.clear();
+      if (!mounted) return;
+      setState(() => _tabIndex = 3);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Complaint saved locally in SQLite')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to save complaint: $e')),
+      );
+    }
   }
 
   @override
@@ -147,7 +166,16 @@ class _CustomerShellState extends ConsumerState<CustomerShell> {
               ? FutureBuilder<List<Product>>(
                   future: prodRepo.listProducts(),
                   builder: (context, snap) {
+                    if (snap.hasError) {
+                      return Center(child: Text('Error loading products: ${snap.error}'));
+                    }
+                    if (snap.connectionState == ConnectionState.waiting && !snap.hasData) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
                     final products = snap.data ?? [];
+                    if (products.isEmpty) {
+                      return const Center(child: Text('No local products cached yet.'));
+                    }
                     return ListView(
                       padding: const EdgeInsets.all(16),
                       children: [
@@ -176,7 +204,16 @@ class _CustomerShellState extends ConsumerState<CustomerShell> {
                   ? FutureBuilder<List<Package>>(
                       future: prodRepo.listPackages(),
                       builder: (context, snap) {
+                        if (snap.hasError) {
+                          return Center(child: Text('Error loading packages: ${snap.error}'));
+                        }
+                        if (snap.connectionState == ConnectionState.waiting && !snap.hasData) {
+                          return const Center(child: CircularProgressIndicator());
+                        }
                         final pkgs = snap.data ?? [];
+                        if (pkgs.isEmpty) {
+                          return const Center(child: Text('No packages available to compare.'));
+                        }
                         return ListView(
                           padding: const EdgeInsets.all(16),
                           children: [

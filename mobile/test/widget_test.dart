@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:packsure_ai/core/database/app_database.dart';
 import 'package:packsure_ai/core/legal_engine/local_validation_helpers.dart';
 import 'package:packsure_ai/core/repositories/packsure_repositories.dart';
@@ -244,6 +245,17 @@ void main() {
     await tester.tap(find.text('EN'));
     await tester.pumpAndSettle();
     expect(find.text('खरीदने से पहले जांचें'), findsOneWidget);
+    await tester.tap(find.text('HI'));
+    await tester.pumpAndSettle();
+    expect(find.text('வாங்கும் முன் சரிபார்க்கவும்'), findsOneWidget);
+
+    // Customer submits a complaint and switches back to Inspector to verify it appears
+    await tester.tap(find.text('Complaints'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Submit Complaint Locally'));
+    await tester.tap(find.text('Submit Complaint Locally'));
+    await tester.pumpAndSettle();
+    expect(find.text('Complaint saved locally in SQLite'), findsOneWidget);
 
     // Switch to Seller & run Pre-Print Check
     await tester.tap(find.text('Profile'));
@@ -253,12 +265,42 @@ void main() {
     await tester.tap(find.text('Product Seller / Packer'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Run Pre-Print Label Check'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Validate & Save Locally'));
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Validate & Save Locally'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.textContaining('Preliminary Score:'));
     expect(find.textContaining('Preliminary Score:'), findsOneWidget);
+  });
+
+  test('AppFileStorage rejects empty inspectionId, image bytes, or report content', () async {
+    final tempDir = await Directory.systemTemp.createTemp('packsure_fs_err_');
+    addTearDown(() => tempDir.delete(recursive: true));
+    final storage = AppFileStorage(overrideRoot: tempDir);
+
+    expect(
+      () => storage.saveInspectionPanelImage(
+        inspectionId: '',
+        panelType: 'BACK',
+        bytes: [1, 2],
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => storage.saveInspectionPanelImage(
+        inspectionId: 'insp-1',
+        panelType: 'BACK',
+        bytes: [],
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => storage.saveReportTextArtifact(
+        inspectionId: 'insp-1',
+        content: '   ',
+      ),
+      throwsArgumentError,
+    );
   });
 }

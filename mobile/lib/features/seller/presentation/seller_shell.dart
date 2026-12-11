@@ -59,23 +59,32 @@ class _SellerShellState extends ConsumerState<SellerShell> {
     final passed = 5 - issues.length;
     final score = ((passed / 5) * 100).roundToDouble();
 
-    await ref.read(sellerCheckRepoProvider).saveCheck(
-          sellerId: 'demo-seller-1',
-          checkType: 'PRE_PRINT',
-          productName: _nameCtrl.text.trim(),
-          category: 'Biscuits',
-          preliminaryScore: score,
-          findings: issues.map((e) => {'issue': e}).toList(),
-        );
+    try {
+      await ref.read(sellerCheckRepoProvider).saveCheck(
+            sellerId: 'demo-seller-1',
+            checkType: 'PRE_PRINT',
+            productName: _nameCtrl.text.trim().isEmpty
+                ? 'Unnamed Draft'
+                : _nameCtrl.text.trim(),
+            category: 'Biscuits',
+            preliminaryScore: score,
+            findings: issues.map((e) => {'issue': e}).toList(),
+          );
 
-    setState(() {
-      _lastScore = score;
-      _lastIssues = issues;
-    });
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Preliminary check saved ($score/100)')),
-    );
+      setState(() {
+        _lastScore = score;
+        _lastIssues = issues;
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Preliminary check saved ($score/100)')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to save check: $e')),
+      );
+    }
   }
 
   @override
@@ -93,6 +102,12 @@ class _SellerShellState extends ConsumerState<SellerShell> {
           ? FutureBuilder<List<SellerLabelCheck>>(
               future: sellerRepo.listChecks(),
               builder: (context, snap) {
+                if (snap.hasError) {
+                  return Center(child: Text('Error loading seller checks: ${snap.error}'));
+                }
+                if (snap.connectionState == ConnectionState.waiting && !snap.hasData) {
+                  return const Center(child: CircularProgressIndicator());
+                }
                 final checks = snap.data ?? [];
                 return ListView(
                   padding: const EdgeInsets.all(16),

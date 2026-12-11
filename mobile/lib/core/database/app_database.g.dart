@@ -13838,6 +13838,41 @@ final class $$UsersTableReferences
     );
   }
 
+  static MultiTypedResultKey<$ComplaintsTable, List<Complaint>>
+  _customerComplaintsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.complaints,
+    aliasName: 'users__id__complaints__customer_id',
+  );
+
+  $$ComplaintsTableProcessedTableManager get customerComplaints {
+    final manager = $$ComplaintsTableTableManager(
+      $_db,
+      $_db.complaints,
+    ).filter((f) => f.customerId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_customerComplaintsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ComplaintsTable, List<Complaint>>
+  _assignedComplaintsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.complaints,
+    aliasName: 'users__id__complaints__assigned_inspector_id',
+  );
+
+  $$ComplaintsTableProcessedTableManager get assignedComplaints {
+    final manager = $$ComplaintsTableTableManager($_db, $_db.complaints).filter(
+      (f) => f.assignedInspectorId.id.sqlEquals($_itemColumn<String>('id')!),
+    );
+
+    final cache = $_typedResult.readTableOrNull(_assignedComplaintsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<
     $ComplaintStatusHistoryTable,
     List<ComplaintStatusHistoryData>
@@ -14053,6 +14088,56 @@ class $$UsersTableFilterComposer extends Composer<_$AppDatabase, $UsersTable> {
           }) => $$LocalRolesTableFilterComposer(
             $db: $db,
             $table: $db.localRoles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> customerComplaints(
+    Expression<bool> Function($$ComplaintsTableFilterComposer f) f,
+  ) {
+    final $$ComplaintsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.complaints,
+      getReferencedColumn: (t) => t.customerId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ComplaintsTableFilterComposer(
+            $db: $db,
+            $table: $db.complaints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> assignedComplaints(
+    Expression<bool> Function($$ComplaintsTableFilterComposer f) f,
+  ) {
+    final $$ComplaintsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.complaints,
+      getReferencedColumn: (t) => t.assignedInspectorId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ComplaintsTableFilterComposer(
+            $db: $db,
+            $table: $db.complaints,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -14367,6 +14452,56 @@ class $$UsersTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> customerComplaints<T extends Object>(
+    Expression<T> Function($$ComplaintsTableAnnotationComposer a) f,
+  ) {
+    final $$ComplaintsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.complaints,
+      getReferencedColumn: (t) => t.customerId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ComplaintsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.complaints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> assignedComplaints<T extends Object>(
+    Expression<T> Function($$ComplaintsTableAnnotationComposer a) f,
+  ) {
+    final $$ComplaintsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.complaints,
+      getReferencedColumn: (t) => t.assignedInspectorId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ComplaintsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.complaints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> complaintStatusHistoryRefs<T extends Object>(
     Expression<T> Function($$ComplaintStatusHistoryTableAnnotationComposer a) f,
   ) {
@@ -14560,6 +14695,8 @@ class $$UsersTableTableManager
           User,
           PrefetchHooks Function({
             bool localRolesRefs,
+            bool customerComplaints,
+            bool assignedComplaints,
             bool complaintStatusHistoryRefs,
             bool inspectionsRefs,
             bool inspectorReviewsRefs,
@@ -14643,6 +14780,8 @@ class $$UsersTableTableManager
           prefetchHooksCallback:
               ({
                 localRolesRefs = false,
+                customerComplaints = false,
+                assignedComplaints = false,
                 complaintStatusHistoryRefs = false,
                 inspectionsRefs = false,
                 inspectorReviewsRefs = false,
@@ -14655,6 +14794,8 @@ class $$UsersTableTableManager
                   db: db,
                   explicitlyWatchedTables: [
                     if (localRolesRefs) db.localRoles,
+                    if (customerComplaints) db.complaints,
+                    if (assignedComplaints) db.complaints,
                     if (complaintStatusHistoryRefs) db.complaintStatusHistory,
                     if (inspectionsRefs) db.inspections,
                     if (inspectorReviewsRefs) db.inspectorReviews,
@@ -14684,6 +14825,46 @@ class $$UsersTableTableManager
                               ).localRolesRefs,
                           currentColumn: 'id',
                           referencedColumn: 'user_id',
+                          typedResults: items,
+                        ),
+                      if (customerComplaints)
+                        await $_getPrefetchedDataByColumns<
+                          User,
+                          $UsersTable,
+                          Complaint,
+                          $ComplaintsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$UsersTableReferences
+                              ._customerComplaintsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$UsersTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).customerComplaints,
+                          currentColumn: 'id',
+                          referencedColumn: 'customer_id',
+                          typedResults: items,
+                        ),
+                      if (assignedComplaints)
+                        await $_getPrefetchedDataByColumns<
+                          User,
+                          $UsersTable,
+                          Complaint,
+                          $ComplaintsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$UsersTableReferences
+                              ._assignedComplaintsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$UsersTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).assignedComplaints,
+                          currentColumn: 'id',
+                          referencedColumn: 'assigned_inspector_id',
                           typedResults: items,
                         ),
                       if (complaintStatusHistoryRefs)
@@ -14848,6 +15029,8 @@ typedef $$UsersTableProcessedTableManager =
       User,
       PrefetchHooks Function({
         bool localRolesRefs,
+        bool customerComplaints,
+        bool assignedComplaints,
         bool complaintStatusHistoryRefs,
         bool inspectionsRefs,
         bool inspectorReviewsRefs,
