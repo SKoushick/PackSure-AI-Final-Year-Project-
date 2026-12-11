@@ -51,7 +51,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -141,6 +141,20 @@ class AppDatabase extends _$AppDatabase {
             );
             await customStatement(
               'ALTER TABLE extracted_declarations ADD COLUMN script_code TEXT;',
+            );
+          }
+          if (from >= 2 && from < 4) {
+            await customStatement(
+              'ALTER TABLE report_records ADD COLUMN snapshot_id TEXT REFERENCES inspection_snapshots(id) ON DELETE SET NULL;',
+            );
+            await customStatement(
+              'ALTER TABLE report_records ADD COLUMN pdf_sha256 TEXT;',
+            );
+            await customStatement(
+              'ALTER TABLE report_records ADD COLUMN file_size_bytes INTEGER;',
+            );
+            await customStatement(
+              "ALTER TABLE report_records ADD COLUMN report_status TEXT NOT NULL DEFAULT 'FINALIZED';",
             );
           }
         },

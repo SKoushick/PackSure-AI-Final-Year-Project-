@@ -13410,6 +13410,20 @@ class $ReportRecordsTable extends ReportRecords
       'REFERENCES inspections (id) ON DELETE CASCADE',
     ),
   );
+  static const VerificationMeta _snapshotIdMeta = const VerificationMeta(
+    'snapshotId',
+  );
+  @override
+  late final GeneratedColumn<String> snapshotId = GeneratedColumn<String>(
+    'snapshot_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES inspection_snapshots (id) ON DELETE SET NULL',
+    ),
+  );
   static const VerificationMeta _generatedByMeta = const VerificationMeta(
     'generatedBy',
   );
@@ -13446,6 +13460,40 @@ class $ReportRecordsTable extends ReportRecords
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _pdfSha256Meta = const VerificationMeta(
+    'pdfSha256',
+  );
+  @override
+  late final GeneratedColumn<String> pdfSha256 = GeneratedColumn<String>(
+    'pdf_sha256',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fileSizeBytesMeta = const VerificationMeta(
+    'fileSizeBytes',
+  );
+  @override
+  late final GeneratedColumn<int> fileSizeBytes = GeneratedColumn<int>(
+    'file_size_bytes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _reportStatusMeta = const VerificationMeta(
+    'reportStatus',
+  );
+  @override
+  late final GeneratedColumn<String> reportStatus = GeneratedColumn<String>(
+    'report_status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('FINALIZED'),
+  );
   static const VerificationMeta _generatedAtMeta = const VerificationMeta(
     'generatedAt',
   );
@@ -13461,9 +13509,13 @@ class $ReportRecordsTable extends ReportRecords
   List<GeneratedColumn> get $columns => [
     id,
     inspectionId,
+    snapshotId,
     generatedBy,
     localPdfPath,
     snapshotSha256,
+    pdfSha256,
+    fileSizeBytes,
+    reportStatus,
     generatedAt,
   ];
   @override
@@ -13493,6 +13545,12 @@ class $ReportRecordsTable extends ReportRecords
       );
     } else if (isInserting) {
       context.missing(_inspectionIdMeta);
+    }
+    if (data.containsKey('snapshot_id')) {
+      context.handle(
+        _snapshotIdMeta,
+        snapshotId.isAcceptableOrUnknown(data['snapshot_id']!, _snapshotIdMeta),
+      );
     }
     if (data.containsKey('generated_by')) {
       context.handle(
@@ -13527,6 +13585,30 @@ class $ReportRecordsTable extends ReportRecords
     } else if (isInserting) {
       context.missing(_snapshotSha256Meta);
     }
+    if (data.containsKey('pdf_sha256')) {
+      context.handle(
+        _pdfSha256Meta,
+        pdfSha256.isAcceptableOrUnknown(data['pdf_sha256']!, _pdfSha256Meta),
+      );
+    }
+    if (data.containsKey('file_size_bytes')) {
+      context.handle(
+        _fileSizeBytesMeta,
+        fileSizeBytes.isAcceptableOrUnknown(
+          data['file_size_bytes']!,
+          _fileSizeBytesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('report_status')) {
+      context.handle(
+        _reportStatusMeta,
+        reportStatus.isAcceptableOrUnknown(
+          data['report_status']!,
+          _reportStatusMeta,
+        ),
+      );
+    }
     if (data.containsKey('generated_at')) {
       context.handle(
         _generatedAtMeta,
@@ -13555,6 +13637,10 @@ class $ReportRecordsTable extends ReportRecords
         DriftSqlType.string,
         data['${effectivePrefix}inspection_id'],
       )!,
+      snapshotId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}snapshot_id'],
+      ),
       generatedBy: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}generated_by'],
@@ -13566,6 +13652,18 @@ class $ReportRecordsTable extends ReportRecords
       snapshotSha256: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}snapshot_sha256'],
+      )!,
+      pdfSha256: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pdf_sha256'],
+      ),
+      fileSizeBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}file_size_bytes'],
+      ),
+      reportStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}report_status'],
       )!,
       generatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
@@ -13583,16 +13681,24 @@ class $ReportRecordsTable extends ReportRecords
 class ReportRecord extends DataClass implements Insertable<ReportRecord> {
   final String id;
   final String inspectionId;
+  final String? snapshotId;
   final String generatedBy;
   final String localPdfPath;
   final String snapshotSha256;
+  final String? pdfSha256;
+  final int? fileSizeBytes;
+  final String reportStatus;
   final DateTime generatedAt;
   const ReportRecord({
     required this.id,
     required this.inspectionId,
+    this.snapshotId,
     required this.generatedBy,
     required this.localPdfPath,
     required this.snapshotSha256,
+    this.pdfSha256,
+    this.fileSizeBytes,
+    required this.reportStatus,
     required this.generatedAt,
   });
   @override
@@ -13600,9 +13706,19 @@ class ReportRecord extends DataClass implements Insertable<ReportRecord> {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
     map['inspection_id'] = Variable<String>(inspectionId);
+    if (!nullToAbsent || snapshotId != null) {
+      map['snapshot_id'] = Variable<String>(snapshotId);
+    }
     map['generated_by'] = Variable<String>(generatedBy);
     map['local_pdf_path'] = Variable<String>(localPdfPath);
     map['snapshot_sha256'] = Variable<String>(snapshotSha256);
+    if (!nullToAbsent || pdfSha256 != null) {
+      map['pdf_sha256'] = Variable<String>(pdfSha256);
+    }
+    if (!nullToAbsent || fileSizeBytes != null) {
+      map['file_size_bytes'] = Variable<int>(fileSizeBytes);
+    }
+    map['report_status'] = Variable<String>(reportStatus);
     map['generated_at'] = Variable<DateTime>(generatedAt);
     return map;
   }
@@ -13611,9 +13727,19 @@ class ReportRecord extends DataClass implements Insertable<ReportRecord> {
     return ReportRecordsCompanion(
       id: Value(id),
       inspectionId: Value(inspectionId),
+      snapshotId: snapshotId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(snapshotId),
       generatedBy: Value(generatedBy),
       localPdfPath: Value(localPdfPath),
       snapshotSha256: Value(snapshotSha256),
+      pdfSha256: pdfSha256 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pdfSha256),
+      fileSizeBytes: fileSizeBytes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fileSizeBytes),
+      reportStatus: Value(reportStatus),
       generatedAt: Value(generatedAt),
     );
   }
@@ -13626,9 +13752,13 @@ class ReportRecord extends DataClass implements Insertable<ReportRecord> {
     return ReportRecord(
       id: serializer.fromJson<String>(json['id']),
       inspectionId: serializer.fromJson<String>(json['inspectionId']),
+      snapshotId: serializer.fromJson<String?>(json['snapshotId']),
       generatedBy: serializer.fromJson<String>(json['generatedBy']),
       localPdfPath: serializer.fromJson<String>(json['localPdfPath']),
       snapshotSha256: serializer.fromJson<String>(json['snapshotSha256']),
+      pdfSha256: serializer.fromJson<String?>(json['pdfSha256']),
+      fileSizeBytes: serializer.fromJson<int?>(json['fileSizeBytes']),
+      reportStatus: serializer.fromJson<String>(json['reportStatus']),
       generatedAt: serializer.fromJson<DateTime>(json['generatedAt']),
     );
   }
@@ -13638,9 +13768,13 @@ class ReportRecord extends DataClass implements Insertable<ReportRecord> {
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
       'inspectionId': serializer.toJson<String>(inspectionId),
+      'snapshotId': serializer.toJson<String?>(snapshotId),
       'generatedBy': serializer.toJson<String>(generatedBy),
       'localPdfPath': serializer.toJson<String>(localPdfPath),
       'snapshotSha256': serializer.toJson<String>(snapshotSha256),
+      'pdfSha256': serializer.toJson<String?>(pdfSha256),
+      'fileSizeBytes': serializer.toJson<int?>(fileSizeBytes),
+      'reportStatus': serializer.toJson<String>(reportStatus),
       'generatedAt': serializer.toJson<DateTime>(generatedAt),
     };
   }
@@ -13648,16 +13782,26 @@ class ReportRecord extends DataClass implements Insertable<ReportRecord> {
   ReportRecord copyWith({
     String? id,
     String? inspectionId,
+    Value<String?> snapshotId = const Value.absent(),
     String? generatedBy,
     String? localPdfPath,
     String? snapshotSha256,
+    Value<String?> pdfSha256 = const Value.absent(),
+    Value<int?> fileSizeBytes = const Value.absent(),
+    String? reportStatus,
     DateTime? generatedAt,
   }) => ReportRecord(
     id: id ?? this.id,
     inspectionId: inspectionId ?? this.inspectionId,
+    snapshotId: snapshotId.present ? snapshotId.value : this.snapshotId,
     generatedBy: generatedBy ?? this.generatedBy,
     localPdfPath: localPdfPath ?? this.localPdfPath,
     snapshotSha256: snapshotSha256 ?? this.snapshotSha256,
+    pdfSha256: pdfSha256.present ? pdfSha256.value : this.pdfSha256,
+    fileSizeBytes: fileSizeBytes.present
+        ? fileSizeBytes.value
+        : this.fileSizeBytes,
+    reportStatus: reportStatus ?? this.reportStatus,
     generatedAt: generatedAt ?? this.generatedAt,
   );
   ReportRecord copyWithCompanion(ReportRecordsCompanion data) {
@@ -13666,6 +13810,9 @@ class ReportRecord extends DataClass implements Insertable<ReportRecord> {
       inspectionId: data.inspectionId.present
           ? data.inspectionId.value
           : this.inspectionId,
+      snapshotId: data.snapshotId.present
+          ? data.snapshotId.value
+          : this.snapshotId,
       generatedBy: data.generatedBy.present
           ? data.generatedBy.value
           : this.generatedBy,
@@ -13675,6 +13822,13 @@ class ReportRecord extends DataClass implements Insertable<ReportRecord> {
       snapshotSha256: data.snapshotSha256.present
           ? data.snapshotSha256.value
           : this.snapshotSha256,
+      pdfSha256: data.pdfSha256.present ? data.pdfSha256.value : this.pdfSha256,
+      fileSizeBytes: data.fileSizeBytes.present
+          ? data.fileSizeBytes.value
+          : this.fileSizeBytes,
+      reportStatus: data.reportStatus.present
+          ? data.reportStatus.value
+          : this.reportStatus,
       generatedAt: data.generatedAt.present
           ? data.generatedAt.value
           : this.generatedAt,
@@ -13686,9 +13840,13 @@ class ReportRecord extends DataClass implements Insertable<ReportRecord> {
     return (StringBuffer('ReportRecord(')
           ..write('id: $id, ')
           ..write('inspectionId: $inspectionId, ')
+          ..write('snapshotId: $snapshotId, ')
           ..write('generatedBy: $generatedBy, ')
           ..write('localPdfPath: $localPdfPath, ')
           ..write('snapshotSha256: $snapshotSha256, ')
+          ..write('pdfSha256: $pdfSha256, ')
+          ..write('fileSizeBytes: $fileSizeBytes, ')
+          ..write('reportStatus: $reportStatus, ')
           ..write('generatedAt: $generatedAt')
           ..write(')'))
         .toString();
@@ -13698,9 +13856,13 @@ class ReportRecord extends DataClass implements Insertable<ReportRecord> {
   int get hashCode => Object.hash(
     id,
     inspectionId,
+    snapshotId,
     generatedBy,
     localPdfPath,
     snapshotSha256,
+    pdfSha256,
+    fileSizeBytes,
+    reportStatus,
     generatedAt,
   );
   @override
@@ -13709,35 +13871,51 @@ class ReportRecord extends DataClass implements Insertable<ReportRecord> {
       (other is ReportRecord &&
           other.id == this.id &&
           other.inspectionId == this.inspectionId &&
+          other.snapshotId == this.snapshotId &&
           other.generatedBy == this.generatedBy &&
           other.localPdfPath == this.localPdfPath &&
           other.snapshotSha256 == this.snapshotSha256 &&
+          other.pdfSha256 == this.pdfSha256 &&
+          other.fileSizeBytes == this.fileSizeBytes &&
+          other.reportStatus == this.reportStatus &&
           other.generatedAt == this.generatedAt);
 }
 
 class ReportRecordsCompanion extends UpdateCompanion<ReportRecord> {
   final Value<String> id;
   final Value<String> inspectionId;
+  final Value<String?> snapshotId;
   final Value<String> generatedBy;
   final Value<String> localPdfPath;
   final Value<String> snapshotSha256;
+  final Value<String?> pdfSha256;
+  final Value<int?> fileSizeBytes;
+  final Value<String> reportStatus;
   final Value<DateTime> generatedAt;
   final Value<int> rowid;
   const ReportRecordsCompanion({
     this.id = const Value.absent(),
     this.inspectionId = const Value.absent(),
+    this.snapshotId = const Value.absent(),
     this.generatedBy = const Value.absent(),
     this.localPdfPath = const Value.absent(),
     this.snapshotSha256 = const Value.absent(),
+    this.pdfSha256 = const Value.absent(),
+    this.fileSizeBytes = const Value.absent(),
+    this.reportStatus = const Value.absent(),
     this.generatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ReportRecordsCompanion.insert({
     required String id,
     required String inspectionId,
+    this.snapshotId = const Value.absent(),
     required String generatedBy,
     required String localPdfPath,
     required String snapshotSha256,
+    this.pdfSha256 = const Value.absent(),
+    this.fileSizeBytes = const Value.absent(),
+    this.reportStatus = const Value.absent(),
     required DateTime generatedAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -13749,18 +13927,26 @@ class ReportRecordsCompanion extends UpdateCompanion<ReportRecord> {
   static Insertable<ReportRecord> custom({
     Expression<String>? id,
     Expression<String>? inspectionId,
+    Expression<String>? snapshotId,
     Expression<String>? generatedBy,
     Expression<String>? localPdfPath,
     Expression<String>? snapshotSha256,
+    Expression<String>? pdfSha256,
+    Expression<int>? fileSizeBytes,
+    Expression<String>? reportStatus,
     Expression<DateTime>? generatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (inspectionId != null) 'inspection_id': inspectionId,
+      if (snapshotId != null) 'snapshot_id': snapshotId,
       if (generatedBy != null) 'generated_by': generatedBy,
       if (localPdfPath != null) 'local_pdf_path': localPdfPath,
       if (snapshotSha256 != null) 'snapshot_sha256': snapshotSha256,
+      if (pdfSha256 != null) 'pdf_sha256': pdfSha256,
+      if (fileSizeBytes != null) 'file_size_bytes': fileSizeBytes,
+      if (reportStatus != null) 'report_status': reportStatus,
       if (generatedAt != null) 'generated_at': generatedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -13769,18 +13955,26 @@ class ReportRecordsCompanion extends UpdateCompanion<ReportRecord> {
   ReportRecordsCompanion copyWith({
     Value<String>? id,
     Value<String>? inspectionId,
+    Value<String?>? snapshotId,
     Value<String>? generatedBy,
     Value<String>? localPdfPath,
     Value<String>? snapshotSha256,
+    Value<String?>? pdfSha256,
+    Value<int?>? fileSizeBytes,
+    Value<String>? reportStatus,
     Value<DateTime>? generatedAt,
     Value<int>? rowid,
   }) {
     return ReportRecordsCompanion(
       id: id ?? this.id,
       inspectionId: inspectionId ?? this.inspectionId,
+      snapshotId: snapshotId ?? this.snapshotId,
       generatedBy: generatedBy ?? this.generatedBy,
       localPdfPath: localPdfPath ?? this.localPdfPath,
       snapshotSha256: snapshotSha256 ?? this.snapshotSha256,
+      pdfSha256: pdfSha256 ?? this.pdfSha256,
+      fileSizeBytes: fileSizeBytes ?? this.fileSizeBytes,
+      reportStatus: reportStatus ?? this.reportStatus,
       generatedAt: generatedAt ?? this.generatedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -13795,6 +13989,9 @@ class ReportRecordsCompanion extends UpdateCompanion<ReportRecord> {
     if (inspectionId.present) {
       map['inspection_id'] = Variable<String>(inspectionId.value);
     }
+    if (snapshotId.present) {
+      map['snapshot_id'] = Variable<String>(snapshotId.value);
+    }
     if (generatedBy.present) {
       map['generated_by'] = Variable<String>(generatedBy.value);
     }
@@ -13803,6 +14000,15 @@ class ReportRecordsCompanion extends UpdateCompanion<ReportRecord> {
     }
     if (snapshotSha256.present) {
       map['snapshot_sha256'] = Variable<String>(snapshotSha256.value);
+    }
+    if (pdfSha256.present) {
+      map['pdf_sha256'] = Variable<String>(pdfSha256.value);
+    }
+    if (fileSizeBytes.present) {
+      map['file_size_bytes'] = Variable<int>(fileSizeBytes.value);
+    }
+    if (reportStatus.present) {
+      map['report_status'] = Variable<String>(reportStatus.value);
     }
     if (generatedAt.present) {
       map['generated_at'] = Variable<DateTime>(generatedAt.value);
@@ -13818,9 +14024,13 @@ class ReportRecordsCompanion extends UpdateCompanion<ReportRecord> {
     return (StringBuffer('ReportRecordsCompanion(')
           ..write('id: $id, ')
           ..write('inspectionId: $inspectionId, ')
+          ..write('snapshotId: $snapshotId, ')
           ..write('generatedBy: $generatedBy, ')
           ..write('localPdfPath: $localPdfPath, ')
           ..write('snapshotSha256: $snapshotSha256, ')
+          ..write('pdfSha256: $pdfSha256, ')
+          ..write('fileSizeBytes: $fileSizeBytes, ')
+          ..write('reportStatus: $reportStatus, ')
           ..write('generatedAt: $generatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -14076,6 +14286,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('report_records', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'inspection_snapshots',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('report_records', kind: UpdateKind.update)],
     ),
   ]);
 }
@@ -23296,6 +23513,24 @@ final class $$InspectionSnapshotsTableReferences
       manager.$state.copyWith(prefetchedData: [item]),
     );
   }
+
+  static MultiTypedResultKey<$ReportRecordsTable, List<ReportRecord>>
+  _reportRecordsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.reportRecords,
+    aliasName: 'inspection_snapshots__id__report_records__snapshot_id',
+  );
+
+  $$ReportRecordsTableProcessedTableManager get reportRecordsRefs {
+    final manager = $$ReportRecordsTableTableManager(
+      $_db,
+      $_db.reportRecords,
+    ).filter((f) => f.snapshotId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_reportRecordsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$InspectionSnapshotsTableFilterComposer
@@ -23358,6 +23593,31 @@ class $$InspectionSnapshotsTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> reportRecordsRefs(
+    Expression<bool> Function($$ReportRecordsTableFilterComposer f) f,
+  ) {
+    final $$ReportRecordsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.reportRecords,
+      getReferencedColumn: (t) => t.snapshotId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReportRecordsTableFilterComposer(
+            $db: $db,
+            $table: $db.reportRecords,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 }
 
@@ -23481,6 +23741,31 @@ class $$InspectionSnapshotsTableAnnotationComposer
     );
     return composer;
   }
+
+  Expression<T> reportRecordsRefs<T extends Object>(
+    Expression<T> Function($$ReportRecordsTableAnnotationComposer a) f,
+  ) {
+    final $$ReportRecordsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.reportRecords,
+      getReferencedColumn: (t) => t.snapshotId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReportRecordsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.reportRecords,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$InspectionSnapshotsTableTableManager
@@ -23496,7 +23781,7 @@ class $$InspectionSnapshotsTableTableManager
           $$InspectionSnapshotsTableUpdateCompanionBuilder,
           (InspectionSnapshot, $$InspectionSnapshotsTableReferences),
           InspectionSnapshot,
-          PrefetchHooks Function({bool inspectionId})
+          PrefetchHooks Function({bool inspectionId, bool reportRecordsRefs})
         > {
   $$InspectionSnapshotsTableTableManager(
     _$AppDatabase db,
@@ -23567,45 +23852,71 @@ class $$InspectionSnapshotsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({inspectionId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (inspectionId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.inspectionId,
-                        referencedTable: $$InspectionSnapshotsTableReferences
-                            ._inspectionIdTable(db),
-                        referencedColumn: $$InspectionSnapshotsTableReferences
-                            ._inspectionIdTable(db)
-                            .id,
-                      ) as T;
-                    }
+          prefetchHooksCallback:
+              ({inspectionId = false, reportRecordsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (reportRecordsRefs) db.reportRecords,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (inspectionId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.inspectionId,
+                            referencedTable:
+                                $$InspectionSnapshotsTableReferences
+                                    ._inspectionIdTable(db),
+                            referencedColumn:
+                                $$InspectionSnapshotsTableReferences
+                                    ._inspectionIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (reportRecordsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          InspectionSnapshot,
+                          $InspectionSnapshotsTable,
+                          ReportRecord,
+                          $ReportRecordsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$InspectionSnapshotsTableReferences
+                              ._reportRecordsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$InspectionSnapshotsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).reportRecordsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'snapshot_id',
+                          typedResults: items,
+                        ),
+                    ];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -23622,7 +23933,7 @@ typedef $$InspectionSnapshotsTableProcessedTableManager =
       $$InspectionSnapshotsTableUpdateCompanionBuilder,
       (InspectionSnapshot, $$InspectionSnapshotsTableReferences),
       InspectionSnapshot,
-      PrefetchHooks Function({bool inspectionId})
+      PrefetchHooks Function({bool inspectionId, bool reportRecordsRefs})
     >;
 typedef $$ValidationResultsTableCreateCompanionBuilder =
     ValidationResultsCompanion Function({
@@ -27120,9 +27431,13 @@ typedef $$ReportRecordsTableCreateCompanionBuilder =
     ReportRecordsCompanion Function({
       required String id,
       required String inspectionId,
+      Value<String?> snapshotId,
       required String generatedBy,
       required String localPdfPath,
       required String snapshotSha256,
+      Value<String?> pdfSha256,
+      Value<int?> fileSizeBytes,
+      Value<String> reportStatus,
       required DateTime generatedAt,
       Value<int> rowid,
     });
@@ -27130,9 +27445,13 @@ typedef $$ReportRecordsTableUpdateCompanionBuilder =
     ReportRecordsCompanion Function({
       Value<String> id,
       Value<String> inspectionId,
+      Value<String?> snapshotId,
       Value<String> generatedBy,
       Value<String> localPdfPath,
       Value<String> snapshotSha256,
+      Value<String?> pdfSha256,
+      Value<int?> fileSizeBytes,
+      Value<String> reportStatus,
       Value<DateTime> generatedAt,
       Value<int> rowid,
     });
@@ -27157,6 +27476,24 @@ final class $$ReportRecordsTableReferences
       $_db.inspections,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_inspectionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $InspectionSnapshotsTable _snapshotIdTable(_$AppDatabase db) => db
+      .inspectionSnapshots
+      .createAlias('report_records__snapshot_id__inspection_snapshots__id');
+
+  $$InspectionSnapshotsTableProcessedTableManager? get snapshotId {
+    final $_column = $_itemColumn<String>('snapshot_id');
+    if ($_column == null) return null;
+    final manager = $$InspectionSnapshotsTableTableManager(
+      $_db,
+      $_db.inspectionSnapshots,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_snapshotIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -27205,6 +27542,21 @@ class $$ReportRecordsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get pdfSha256 => $composableBuilder(
+    column: $table.pdfSha256,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fileSizeBytes => $composableBuilder(
+    column: $table.fileSizeBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reportStatus => $composableBuilder(
+    column: $table.reportStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<DateTime> get generatedAt => $composableBuilder(
     column: $table.generatedAt,
     builder: (column) => ColumnFilters(column),
@@ -27224,6 +27576,29 @@ class $$ReportRecordsTableFilterComposer
           }) => $$InspectionsTableFilterComposer(
             $db: $db,
             $table: $db.inspections,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$InspectionSnapshotsTableFilterComposer get snapshotId {
+    final $$InspectionSnapshotsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.snapshotId,
+      referencedTable: $db.inspectionSnapshots,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InspectionSnapshotsTableFilterComposer(
+            $db: $db,
+            $table: $db.inspectionSnapshots,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -27281,6 +27656,21 @@ class $$ReportRecordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get pdfSha256 => $composableBuilder(
+    column: $table.pdfSha256,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fileSizeBytes => $composableBuilder(
+    column: $table.fileSizeBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reportStatus => $composableBuilder(
+    column: $table.reportStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get generatedAt => $composableBuilder(
     column: $table.generatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -27306,6 +27696,30 @@ class $$ReportRecordsTableOrderingComposer
                 $removeJoinBuilderFromRootComposer,
           ),
     );
+    return composer;
+  }
+
+  $$InspectionSnapshotsTableOrderingComposer get snapshotId {
+    final $$InspectionSnapshotsTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.snapshotId,
+          referencedTable: $db.inspectionSnapshots,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$InspectionSnapshotsTableOrderingComposer(
+                $db: $db,
+                $table: $db.inspectionSnapshots,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
     return composer;
   }
 
@@ -27355,6 +27769,19 @@ class $$ReportRecordsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get pdfSha256 =>
+      $composableBuilder(column: $table.pdfSha256, builder: (column) => column);
+
+  GeneratedColumn<int> get fileSizeBytes => $composableBuilder(
+    column: $table.fileSizeBytes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get reportStatus => $composableBuilder(
+    column: $table.reportStatus,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get generatedAt => $composableBuilder(
     column: $table.generatedAt,
     builder: (column) => column,
@@ -27380,6 +27807,30 @@ class $$ReportRecordsTableAnnotationComposer
                 $removeJoinBuilderFromRootComposer,
           ),
     );
+    return composer;
+  }
+
+  $$InspectionSnapshotsTableAnnotationComposer get snapshotId {
+    final $$InspectionSnapshotsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.snapshotId,
+          referencedTable: $db.inspectionSnapshots,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$InspectionSnapshotsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.inspectionSnapshots,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
     return composer;
   }
 
@@ -27420,7 +27871,11 @@ class $$ReportRecordsTableTableManager
           $$ReportRecordsTableUpdateCompanionBuilder,
           (ReportRecord, $$ReportRecordsTableReferences),
           ReportRecord,
-          PrefetchHooks Function({bool inspectionId, bool generatedBy})
+          PrefetchHooks Function({
+            bool inspectionId,
+            bool snapshotId,
+            bool generatedBy,
+          })
         > {
   $$ReportRecordsTableTableManager(_$AppDatabase db, $ReportRecordsTable table)
     : super(
@@ -27437,17 +27892,25 @@ class $$ReportRecordsTableTableManager
               ({
                 Value<String> id = const Value.absent(),
                 Value<String> inspectionId = const Value.absent(),
+                Value<String?> snapshotId = const Value.absent(),
                 Value<String> generatedBy = const Value.absent(),
                 Value<String> localPdfPath = const Value.absent(),
                 Value<String> snapshotSha256 = const Value.absent(),
+                Value<String?> pdfSha256 = const Value.absent(),
+                Value<int?> fileSizeBytes = const Value.absent(),
+                Value<String> reportStatus = const Value.absent(),
                 Value<DateTime> generatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ReportRecordsCompanion(
                 id: id,
                 inspectionId: inspectionId,
+                snapshotId: snapshotId,
                 generatedBy: generatedBy,
                 localPdfPath: localPdfPath,
                 snapshotSha256: snapshotSha256,
+                pdfSha256: pdfSha256,
+                fileSizeBytes: fileSizeBytes,
+                reportStatus: reportStatus,
                 generatedAt: generatedAt,
                 rowid: rowid,
               ),
@@ -27455,17 +27918,25 @@ class $$ReportRecordsTableTableManager
               ({
                 required String id,
                 required String inspectionId,
+                Value<String?> snapshotId = const Value.absent(),
                 required String generatedBy,
                 required String localPdfPath,
                 required String snapshotSha256,
+                Value<String?> pdfSha256 = const Value.absent(),
+                Value<int?> fileSizeBytes = const Value.absent(),
+                Value<String> reportStatus = const Value.absent(),
                 required DateTime generatedAt,
                 Value<int> rowid = const Value.absent(),
               }) => ReportRecordsCompanion.insert(
                 id: id,
                 inspectionId: inspectionId,
+                snapshotId: snapshotId,
                 generatedBy: generatedBy,
                 localPdfPath: localPdfPath,
                 snapshotSha256: snapshotSha256,
+                pdfSha256: pdfSha256,
+                fileSizeBytes: fileSizeBytes,
+                reportStatus: reportStatus,
                 generatedAt: generatedAt,
                 rowid: rowid,
               ),
@@ -27477,56 +27948,72 @@ class $$ReportRecordsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({inspectionId = false, generatedBy = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (inspectionId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.inspectionId,
-                        referencedTable: $$ReportRecordsTableReferences
-                            ._inspectionIdTable(db),
-                        referencedColumn: $$ReportRecordsTableReferences
-                            ._inspectionIdTable(db)
-                            .id,
-                      ) as T;
-                    }
-                    if (generatedBy) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.generatedBy,
-                        referencedTable: $$ReportRecordsTableReferences
-                            ._generatedByTable(db),
-                        referencedColumn: $$ReportRecordsTableReferences
-                            ._generatedByTable(db)
-                            .id,
-                      ) as T;
-                    }
+          prefetchHooksCallback:
+              ({
+                inspectionId = false,
+                snapshotId = false,
+                generatedBy = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (inspectionId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.inspectionId,
+                            referencedTable: $$ReportRecordsTableReferences
+                                ._inspectionIdTable(db),
+                            referencedColumn: $$ReportRecordsTableReferences
+                                ._inspectionIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (snapshotId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.snapshotId,
+                            referencedTable: $$ReportRecordsTableReferences
+                                ._snapshotIdTable(db),
+                            referencedColumn: $$ReportRecordsTableReferences
+                                ._snapshotIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (generatedBy) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.generatedBy,
+                            referencedTable: $$ReportRecordsTableReferences
+                                ._generatedByTable(db),
+                            referencedColumn: $$ReportRecordsTableReferences
+                                ._generatedByTable(db)
+                                .id,
+                          ) as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -27543,7 +28030,11 @@ typedef $$ReportRecordsTableProcessedTableManager =
       $$ReportRecordsTableUpdateCompanionBuilder,
       (ReportRecord, $$ReportRecordsTableReferences),
       ReportRecord,
-      PrefetchHooks Function({bool inspectionId, bool generatedBy})
+      PrefetchHooks Function({
+        bool inspectionId,
+        bool snapshotId,
+        bool generatedBy,
+      })
     >;
 
 class $AppDatabaseManager {

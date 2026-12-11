@@ -60,6 +60,30 @@ class AppFileStorage {
     return p.join('packsure_reports', inspectionId, fileName);
   }
 
+  Future<String> saveReportPdfArtifact({
+    required String inspectionId,
+    required String reportId,
+    required List<int> pdfBytes,
+  }) async {
+    if (inspectionId.trim().isEmpty) {
+      throw ArgumentError.value(inspectionId, 'inspectionId', 'Must not be empty');
+    }
+    if (pdfBytes.isEmpty) {
+      throw ArgumentError.value(pdfBytes, 'pdfBytes', 'PDF bytes must not be empty');
+    }
+    final root = await _rootDir();
+    final dir = Directory(p.join(root.path, 'packsure_reports', inspectionId));
+    if (!await dir.exists()) {
+      await dir.create(recursive: true);
+    }
+    final safeReportId = reportId.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '');
+    final fileName =
+        'report_${safeReportId}_${DateTime.now().millisecondsSinceEpoch}.pdf';
+    final file = File(p.join(dir.path, fileName));
+    await file.writeAsBytes(pdfBytes, flush: true);
+    return p.join('packsure_reports', inspectionId, fileName);
+  }
+
   Future<File> resolveRelativePath(String relPath) async {
     final root = await _rootDir();
     return File(p.join(root.path, relPath));

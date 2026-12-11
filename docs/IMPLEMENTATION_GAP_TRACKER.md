@@ -22,6 +22,6 @@
 | Seller Pre-Print & Online Listing Check | Partially implemented | Completed and verified | Connect Seller draft artwork/listing to real OCR + Rule Engine with advisory banner | P1 | Member 1 & Member 3 |
 | Offline-First Storage & Idempotent Sync | Partially implemented | Completed and verified | Migrate from `localStorage` to Capacitor SQLite / IndexedDB + `Idempotency-Key` API | P0 | Member 1 & Member 4 |
 | Risk-Based Prioritization & Repeat Offenders | Partially implemented | Completed and verified | Implement transparent 5-factor `RiskScore` & verified-only repeat-offender query | P1 | Member 4 & Member 3 |
-| Automated PDF Inspection Reports | Simulated | Completed and verified | Build ReportLab PDF generator with annotated evidence images & SHA-256 hash | P1 | Member 4 |
+| Automated PDF Inspection Reports | Partially implemented | Completed and verified | Offline `pdf` (`3.13.1`) generator with bundled Noto Sans (EN/HI/TA), embedded images, 7 sections, Drift v4 (`pdf_sha256` + `snapshot_id`), non-overwrite regeneration & `27/27` tests pass; physical device viewer/share check pending | P1 | Member 1 & Member 4 |
 | AI/OCR & Legal Evaluation Benchmarks | Not implemented | Completed and verified | Implement CER, WER, Field P/R/F1, Compliance P/R/F1/FPR/FNR evaluation scripts | P0 | Member 2 & Member 3 |
 | Android APK Build & Cloud/Docker Staging | Blocked | Completed and verified | Requires JDK/Android SDK (for APK) & Docker/cloud setup for FastAPI + Postgres | P1 | Member 4 & Member 1 |

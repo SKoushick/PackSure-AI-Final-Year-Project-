@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../features/ocr/domain/ocr_models.dart';
+import '../../features/reports/domain/inspection_pdf_generator.dart';
 import '../database/app_database.dart';
 import '../storage/app_file_storage.dart';
 
@@ -706,6 +707,229 @@ class ReportRepository {
         );
     return (db.select(db.reportRecords)..where((t) => t.id.equals(id)))
         .getSingle();
+  }
+
+  Future<ReportRecord> generatePdfReport({
+    required String inspectionId,
+    required String generatedBy,
+    required InspectionPdfGenerator generator,
+    String reportStatus = 'FINALIZED',
+    String appVersion = '1.0.0+1',
+  }) async {
+    final inspection = await (db.select(db.inspections)
+          ..where((t) => t.id.equals(inspectionId)))
+        .getSingleOrNull();
+    if (inspection == null) {
+      throw StateError('Inspection "$inspectionId" not found.');
+    }
+
+    final user = await (db.select(db.users)
+          ..where((t) => t.id.equals(inspection.inspectorId)))
+        .getSingleOrNull();
+    final snapshot = await (db.select(db.inspectionSnapshots)
+          ..where((t) => t.inspectionId.equals(inspectionId)))
+        .getSingleOrNull();
+    final images = await (db.select(db.inspectionImages)
+          ..where((t) => t.inspectionId.equals(inspectionId))
+          ..orderBy([(t) => OrderingTerm.asc(t.capturedAt)]))
+        .get();
+    final declarations = await (db.select(db.extractedDeclarations)
+          ..where((t) => t.inspectionId.equals(inspectionId)))
+        .get();
+    final validations = await (db.select(db.validationResults)
+          ..where((t) => t.inspectionId.equals(inspectionId)))
+        .get();
+    final ruleVersions = await db.select(db.legalRuleVersions).get();
+    final rules = await db.select(db.legalRules).get();
+    final reviews = await (db.select(db.inspectorReviews)
+          ..where((t) => t.inspectionId.equals(inspectionId))
+          ..orderBy([(t) => OrderingTerm.asc(t.reviewedAt)]))
+        .get();
+    final weights = await (db.select(db.weightVerifications)
+          ..where((t) => t.inspectionId.equals(inspectionId))
+          ..orderBy([(t) => OrderingTerm.asc(t.measuredAt)]))
+        .get();
+    final auditLogs = await (db.select(db.auditLogs)
+          ..where((t) => t.entityId.equals(inspectionId))
+          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
+        .get();
+
+    String? locationText;
+    if (inspection.sourceComplaintId != null) {
+      final complaint = await (db.select(db.complaints)
+            ..where((t) => t.id.equals(inspection.sourceComplaintId!)))
+          .getSingleOrNull();
+      locationText = complaint?.storeLocation;
+    }
+
+    final rvById = {for (final rv in ruleVersions) rv.id: rv};
+    final ruleById = {for (final r in rules) r.id: r};
+    final valEntries = validations.map((v) {
+      final rv = rvById[v.legalRuleVersionId];
+      final rule = rv != null ? ruleById[rv.legalRuleId] : null;
+      return ReportValidationEntry(
+        result: v,
+        ruleCode: rule?.ruleCode,
+        versionTag: rv?.versionTag,
+        verificationStatus: rv?.verificationStatus,
+      );
+    }).toList();
+
+    final evidenceList = <ReportImageEvidence>[];
+    for (final img in images) {
+      Uint8List? bytes;
+      bool available = false;
+      try {
+        final file = await storage.resolveRelativePath(img.localFilePath);
+        if (await file.exists()) {
+          final raw = await file.readAsBytes();
+          if (raw.isNotEmpty) {
+            bytes = raw;
+            available = true;
+          }
+        }
+      } catch (_) {
+        available = false;
+      }
+      evidenceList.add(
+        ReportImageEvidence(
+          image: img,
+          bytes: bytes,
+          fileAvailable: available,
+        ),
+      );
+    }
+
+    final reportId = _uuid.v4();
+    final now = DateTime.now().toUtc();
+    final payload = InspectionReportPayload(
+      reportId: reportId,
+      reportStatus: reportStatus,
+      generatedAtUtc: now,
+      appVersion: appVersion,
+      inspection: inspection,
+      inspectorName: user?.fullName ?? inspection.inspectorId,
+      inspectorRole: 'INSPECTOR',
+      snapshot: snapshot,
+      images: evidenceList,
+      declarations: declarations,
+      validations: valEntries,
+      reviews: reviews,
+      weightVerifications: weights,
+      auditLogs: auditLogs,
+      locationText: locationText,
+    );
+
+    final pdfBytes = await generator.buildPdf(payload);
+    final pdfSha = sha256.convert(pdfBytes).toString();
+    final relPath = await storage.saveReportPdfArtifact(
+      inspectionId: inspectionId,
+      reportId: reportId,
+      pdfBytes: pdfBytes,
+    );
+
+    await db.transaction(() async {
+      await db.into(db.reportRecords).insert(
+            ReportRecordsCompanion.insert(
+              id: reportId,
+              inspectionId: inspectionId,
+              snapshotId: Value(snapshot?.id),
+              generatedBy: generatedBy,
+              localPdfPath: relPath,
+              snapshotSha256: snapshot?.sha256Hash ?? 'NOT_FINALIZED',
+              pdfSha256: Value(pdfSha),
+              fileSizeBytes: Value(pdfBytes.length),
+              reportStatus: Value(reportStatus),
+              generatedAt: now,
+            ),
+          );
+      await db.into(db.auditLogs).insert(
+            AuditLogsCompanion.insert(
+              id: _uuid.v4(),
+              actorId: generatedBy,
+              actorRole: 'INSPECTOR',
+              action: 'GENERATED_PDF_REPORT',
+              entityType: 'REPORT',
+              entityId: reportId,
+              newStateJson: Value(
+                jsonEncode({
+                  'inspectionId': inspectionId,
+                  'reportStatus': reportStatus,
+                  'pdfSha256': pdfSha,
+                  'snapshotSha256': snapshot?.sha256Hash,
+                }),
+              ),
+              createdAt: now,
+            ),
+          );
+    });
+
+    return (db.select(db.reportRecords)..where((t) => t.id.equals(reportId)))
+        .getSingle();
+  }
+
+  Future<List<ReportRecord>> listReportsForInspection(String inspectionId) {
+    return (db.select(db.reportRecords)
+          ..where((t) => t.inspectionId.equals(inspectionId))
+          ..orderBy([(t) => OrderingTerm.desc(t.generatedAt)]))
+        .get();
+  }
+
+  Future<({bool exists, bool validPdfHeader, bool hashMatches})>
+      verifyReportFile(ReportRecord record) async {
+    try {
+      final file = await storage.resolveRelativePath(record.localPdfPath);
+      if (!await file.exists()) {
+        return (exists: false, validPdfHeader: false, hashMatches: false);
+      }
+      final bytes = await file.readAsBytes();
+      final isPdf = bytes.length >= 5 &&
+          bytes[0] == 0x25 && // %
+          bytes[1] == 0x50 && // P
+          bytes[2] == 0x44 && // D
+          bytes[3] == 0x46 && // F
+          bytes[4] == 0x2D; // -
+      final actualHash = sha256.convert(bytes).toString();
+      final hashOk =
+          record.pdfSha256 == null || record.pdfSha256 == actualHash;
+      return (exists: true, validPdfHeader: isPdf, hashMatches: hashOk);
+    } catch (_) {
+      return (exists: false, validPdfHeader: false, hashMatches: false);
+    }
+  }
+
+  Future<void> deleteReportRecord({
+    required String reportId,
+    required String actorUserId,
+  }) async {
+    final existing = await (db.select(db.reportRecords)
+          ..where((t) => t.id.equals(reportId)))
+        .getSingleOrNull();
+    if (existing == null) return;
+
+    await db.transaction(() async {
+      await (db.delete(db.reportRecords)
+            ..where((t) => t.id.equals(reportId)))
+          .go();
+      await db.into(db.auditLogs).insert(
+            AuditLogsCompanion.insert(
+              id: _uuid.v4(),
+              actorId: actorUserId,
+              actorRole: 'INSPECTOR',
+              action: 'DELETED_REPORT',
+              entityType: 'REPORT',
+              entityId: reportId,
+              previousStateJson: Value(
+                jsonEncode({
+                  'inspectionId': existing.inspectionId,
+                  'localPdfPath': existing.localPdfPath,
+                }),
+              ),
+              createdAt: DateTime.now().toUtc(),
+            ),
+          );
+    });
+    await storage.deleteRelativePath(existing.localPdfPath);
   }
 }
 

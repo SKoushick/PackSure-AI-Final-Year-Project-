@@ -438,10 +438,17 @@ class ReportRecords extends Table {
   TextColumn get id => text()();
   TextColumn get inspectionId =>
       text().references(Inspections, #id, onDelete: KeyAction.cascade)();
+  TextColumn get snapshotId => text()
+      .nullable()
+      .references(InspectionSnapshots, #id, onDelete: KeyAction.setNull)();
   TextColumn get generatedBy =>
       text().references(Users, #id, onDelete: KeyAction.restrict)();
   TextColumn get localPdfPath => text()();
   TextColumn get snapshotSha256 => text()();
+  TextColumn get pdfSha256 => text().nullable()();
+  IntColumn get fileSizeBytes => integer().nullable()();
+  TextColumn get reportStatus =>
+      text().withDefault(const Constant('FINALIZED'))();
   DateTimeColumn get generatedAt => dateTime()();
 
   @override

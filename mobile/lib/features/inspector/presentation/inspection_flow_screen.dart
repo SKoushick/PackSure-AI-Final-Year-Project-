@@ -12,6 +12,7 @@ import '../../camera/presentation/package_camera_screen.dart';
 import '../../image_quality/domain/image_quality_service.dart';
 import '../../ocr/domain/inspection_ocr_service.dart';
 import '../../ocr/domain/ocr_models.dart';
+import '../../reports/domain/inspection_pdf_generator.dart';
 import 'ocr_review_panel.dart';
 
 class InspectionFlowScreen extends ConsumerStatefulWidget {
@@ -38,6 +39,9 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
   String? _inspectionId;
   String? _snapshotSha256;
   String? _reportRelPath;
+  ReportRecord? _latestReport;
+  List<ReportRecord> _reportHistory = [];
+  bool _isGeneratingPdf = false;
 
   late final TextEditingController _productCtrl;
   late String _category;
@@ -501,29 +505,43 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
       ocrSnapshot: ocrSnapshot,
     );
 
-    final reportBody = '''
-PACKSURE AI — LOCAL INSPECTION REPORT (OFFLINE)
-Inspection ID: $_inspectionId
-Product: ${_productCtrl.text.trim()} ($_category)
-Package Type: $_packageType ($saleChannelLabel)
-Inspector Decision: $_inspectorDecision
-Measured Weight: $measured g (Scale: ${_scaleCtrl.text.trim()})
-Rule Bundle: v2024.2-DEMO (Demo Bundle — Not Official Gazette Certification)
-Snapshot SHA-256: $sha
-''';
-    final record = await ref.read(reportRepoProvider).generateLocalReport(
-          inspectionId: _inspectionId!,
-          generatedBy: 'demo-inspector-1',
-          snapshotSha256: sha,
-          reportBody: reportBody,
-        );
+    await _generatePdfReport(
+      snapshotSha256: sha,
+      reportStatus: 'FINALIZED',
+      moveToStep7: true,
+    );
+  }
 
-    setState(() {
-      _snapshotSha256 = sha;
-      _reportRelPath = record.localPdfPath;
-      _step = 6;
-    });
-    _toast('Inspection finalized & saved locally (SQLite)');
+  Future<void> _generatePdfReport({
+    required String snapshotSha256,
+    required String reportStatus,
+    bool moveToStep7 = false,
+  }) async {
+    if (_inspectionId == null || _isGeneratingPdf) return;
+    setState(() => _isGeneratingPdf = true);
+    try {
+      final reportRepo = ref.read(reportRepoProvider);
+      final record = await reportRepo.generatePdfReport(
+        inspectionId: _inspectionId!,
+        generatedBy: 'demo-inspector-1',
+        generator: ref.read(inspectionPdfGeneratorProvider),
+        reportStatus: reportStatus,
+      );
+      final history = await reportRepo.listReportsForInspection(_inspectionId!);
+      if (!mounted) return;
+      setState(() {
+        _snapshotSha256 = snapshotSha256;
+        _reportRelPath = record.localPdfPath;
+        _latestReport = record;
+        _reportHistory = history;
+        if (moveToStep7) _step = 6;
+      });
+      _toast('Offline PDF report saved locally (${record.fileSizeBytes ?? 0} bytes)');
+    } finally {
+      if (mounted) {
+        setState(() => _isGeneratingPdf = false);
+      }
+    }
   }
 
   String get saleChannelLabel => _saleChannel;
@@ -1051,6 +1069,7 @@ Snapshot SHA-256: $sha
   }
 
   Widget _buildStep7() {
+    final latest = _latestReport;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1061,7 +1080,7 @@ Snapshot SHA-256: $sha
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Saved Locally in SQLite (Offline)',
+                  'PDF Report Saved Locally (Offline)',
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 16,
@@ -1070,13 +1089,53 @@ Snapshot SHA-256: $sha
                 ),
                 const SizedBox(height: 8),
                 Text('Inspection ID: $_inspectionId'),
+                Text('Report ID: ${latest?.id ?? '-'} (${latest?.reportStatus ?? 'FINALIZED'})'),
                 Text('Decision: $_inspectorDecision'),
+                Text('Snapshot ID: ${latest?.snapshotId ?? '-'}'),
                 Text('Snapshot SHA-256: ${_snapshotSha256 ?? '-'}'),
-                Text('Local Report Path: ${_reportRelPath ?? '-'}'),
+                Text('PDF File SHA-256: ${latest?.pdfSha256 ?? '-'}'),
+                Text('PDF Size: ${latest?.fileSizeBytes ?? 0} bytes'),
+                Text('Local PDF Path: ${_reportRelPath ?? '-'}'),
               ],
             ),
           ),
         ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: (_isGeneratingPdf || _snapshotSha256 == null)
+              ? null
+              : () => _generatePdfReport(
+                    snapshotSha256: _snapshotSha256!,
+                    reportStatus: 'REGENERATED',
+                  ),
+          icon: const Icon(Icons.picture_as_pdf_outlined),
+          label: Text(
+            _isGeneratingPdf
+                ? 'Generating PDF...'
+                : 'Regenerate PDF (Keep History)',
+          ),
+        ),
+        if (_reportHistory.length > 1) ...[
+          const SizedBox(height: 12),
+          Text(
+            'Preserved Report History (${_reportHistory.length})',
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+          ),
+          const SizedBox(height: 6),
+          ..._reportHistory.map(
+            (r) => Card(
+              margin: const EdgeInsets.only(bottom: 6),
+              child: ListTile(
+                dense: true,
+                title: Text('${r.reportStatus} • ${r.fileSizeBytes ?? 0} bytes'),
+                subtitle: Text(
+                  '${r.generatedAt.toIso8601String()}\nPDF SHA: ${r.pdfSha256 ?? '-'}',
+                ),
+                isThreeLine: true,
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         FilledButton(
           onPressed: widget.onFinished,
