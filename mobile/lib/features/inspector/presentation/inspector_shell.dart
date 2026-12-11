@@ -1,10 +1,12 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/repositories/packsure_repositories.dart';
 import '../../../core/security/local_access_controller.dart';
 import '../../../core/theme/app_theme.dart';
+import 'inspection_flow_screen.dart';
 
 class InspectorShell extends ConsumerStatefulWidget {
   const InspectorShell({super.key});
@@ -15,19 +17,40 @@ class InspectorShell extends ConsumerStatefulWidget {
 
 class _InspectorShellState extends ConsumerState<InspectorShell> {
   int _tabIndex = 0;
+  String _caseSearch = '';
+  String _caseFilter = 'All';
 
   static const _titles = [
     'Inspector Home',
-    'Field Inspections',
+    'Field Tools & Rules',
     'Citizen Complaints',
     'Case History',
     'Inspector Profile',
   ];
 
+  void _openInspectionFlow({
+    String initialProductName = 'Golden Crunch Digestive Biscuits',
+    String initialCategory = 'Biscuits',
+    String? sourceComplaintId,
+  }) {
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute(
+            builder: (_) => InspectionFlowScreen(
+              initialProductName: initialProductName,
+              initialCategory: initialCategory,
+              sourceComplaintId: sourceComplaintId,
+              onFinished: () => Navigator.of(context).pop(),
+            ),
+          ),
+        )
+        .then((_) {
+          if (mounted) setState(() {});
+        });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final db = ref.watch(appDatabaseProvider);
-
     return Scaffold(
       appBar: AppBar(
         title: Column(
@@ -54,7 +77,8 @@ class _InspectorShellState extends ConsumerState<InspectorShell> {
             child: const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.offline_pin_rounded, size: 13, color: Color(0xFF99F6E4)),
+                Icon(Icons.offline_pin_rounded,
+                    size: 13, color: Color(0xFF99F6E4)),
                 SizedBox(width: 4),
                 Text(
                   'LOCAL',
@@ -65,29 +89,60 @@ class _InspectorShellState extends ConsumerState<InspectorShell> {
           ),
         ],
       ),
-      body: _buildBody(db),
+      body: _buildBody(),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tabIndex,
         onDestinationSelected: (idx) => setState(() => _tabIndex = idx),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.camera_alt_outlined), selectedIcon: Icon(Icons.camera_alt_rounded), label: 'Inspections'),
-          NavigationDestination(icon: Icon(Icons.report_problem_outlined), selectedIcon: Icon(Icons.report_problem_rounded), label: 'Complaints'),
-          NavigationDestination(icon: Icon(Icons.work_outline_rounded), selectedIcon: Icon(Icons.work_rounded), label: 'Cases'),
-          NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Profile'),
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home_rounded),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.camera_alt_outlined),
+            selectedIcon: Icon(Icons.camera_alt_rounded),
+            label: 'Inspections',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.report_problem_outlined),
+            selectedIcon: Icon(Icons.report_problem_rounded),
+            label: 'Complaints',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.work_outline_rounded),
+            selectedIcon: Icon(Icons.work_rounded),
+            label: 'Cases',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline_rounded),
+            selectedIcon: Icon(Icons.person_rounded),
+            label: 'Profile',
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildBody(AppDatabase db) {
+  Widget _buildBody() {
+    final inspRepo = ref.watch(inspectionRepoProvider);
+    final cmpRepo = ref.watch(complaintRepoProvider);
+    final ruleRepo = ref.watch(legalRuleRepoProvider);
+    final syncRepo = ref.watch(offlineSyncRepoProvider);
+
     if (_tabIndex == 0) {
-      return FutureBuilder<(int, int)>(
-        future: Future.wait([db.countInspections(), db.countPendingComplaints()])
-            .then((vals) => (vals[0], vals[1])),
+      return FutureBuilder<(List<Inspection>, List<Complaint>)>(
+        future: Future.wait([inspRepo.listInspections(), cmpRepo.listComplaints()])
+            .then((vals) => (vals[0] as List<Inspection>, vals[1] as List<Complaint>)),
         builder: (context, snap) {
-          final inspCount = snap.data?.$1 ?? 0;
-          final cmpCount = snap.data?.$2 ?? 0;
+          final inspections = snap.data?.$1 ?? [];
+          final complaints = snap.data?.$2 ?? [];
+          final openComplaints =
+              complaints.where((c) => c.currentStatus != 'Resolved').length;
+          final violations = inspections
+              .where((i) => i.overallStatus == 'CONFIRMED_VIOLATION')
+              .length;
+
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
@@ -104,11 +159,15 @@ class _InspectorShellState extends ConsumerState<InspectorShell> {
                   children: [
                     const Text(
                       'Insp. R. Deshmukh (Local Demo)',
-                      style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800),
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     const Text(
-                      'Phase 4A Shell • Connected to Drift SQLite',
+                      'Offline-First SQLite • 7-Step Inspection Workflow',
                       style: TextStyle(color: Colors.white70, fontSize: 12),
                     ),
                     const SizedBox(height: 14),
@@ -116,9 +175,9 @@ class _InspectorShellState extends ConsumerState<InspectorShell> {
                       style: FilledButton.styleFrom(
                         backgroundColor: PackSureColors.teal600,
                       ),
-                      onPressed: () => setState(() => _tabIndex = 1),
+                      onPressed: () => _openInspectionFlow(),
                       icon: const Icon(Icons.camera_alt_rounded),
-                      label: const Text('Start New Inspection (Phase 4B)'),
+                      label: const Text('Start New Inspection'),
                     ),
                   ],
                 ),
@@ -129,16 +188,36 @@ class _InspectorShellState extends ConsumerState<InspectorShell> {
                   Expanded(
                     child: _StatCard(
                       label: 'SQLite Inspections',
-                      value: '$inspCount',
+                      value: '${inspections.length}',
                       color: PackSureColors.navy800,
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: _StatCard(
+                      label: 'Confirmed Violations',
+                      value: '$violations',
+                      color: PackSureColors.danger,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: _StatCard(
                       label: 'Open Complaints',
-                      value: '$cmpCount',
+                      value: '$openComplaints',
                       color: PackSureColors.warning,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: _StatCard(
+                      label: 'Sync Mode',
+                      value: 'Local',
+                      color: PackSureColors.teal700,
                     ),
                   ),
                 ],
@@ -149,25 +228,123 @@ class _InspectorShellState extends ConsumerState<InspectorShell> {
       );
     }
 
-    if (_tabIndex == 3) {
-      return FutureBuilder<List<Inspection>>(
-        future: db.getAllInspections(),
+    if (_tabIndex == 1) {
+      return FutureBuilder<(List<LegalRuleVersion>, List<OfflineSyncQueueData>)>(
+        future: Future.wait([ruleRepo.listRuleVersions(), syncRepo.listQueue()])
+            .then((v) => (
+                  v[0] as List<LegalRuleVersion>,
+                  v[1] as List<OfflineSyncQueueData>
+                )),
+        builder: (context, snap) {
+          final rules = snap.data?.$1 ?? [];
+          final queue = snap.data?.$2 ?? [];
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              FilledButton.icon(
+                onPressed: () => _openInspectionFlow(),
+                icon: const Icon(Icons.add_a_photo_rounded),
+                label: const Text('Launch 7-Step Inspection'),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Bundled Legal Rule Versions (SQLite)',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+              ),
+              const SizedBox(height: 8),
+              ...rules.map(
+                (r) => Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: ListTile(
+                    title: Text(
+                      '${r.versionTag} • ${r.verificationStatus}',
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text(
+                      '${r.requirementText}\nEffective: ${r.effectiveFrom}',
+                      style: const TextStyle(fontSize: 11.5),
+                    ),
+                    isThreeLine: true,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Offline Sync Queue (${queue.length} queued)',
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+              ),
+            ],
+          );
+        },
+      );
+    }
+
+    if (_tabIndex == 2) {
+      return FutureBuilder<List<Complaint>>(
+        future: cmpRepo.listComplaints(),
         builder: (context, snap) {
           final items = snap.data ?? [];
           if (items.isEmpty) {
-            return const Center(child: Text('No local inspections yet.'));
+            return const Center(child: Text('No citizen complaints in SQLite.'));
           }
           return ListView.separated(
             padding: const EdgeInsets.all(16),
             itemCount: items.length,
             separatorBuilder: (_, _) => const SizedBox(height: 10),
             itemBuilder: (context, i) {
-              final item = items[i];
+              final c = items[i];
               return Card(
-                child: ListTile(
-                  title: Text(item.productName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-                  subtitle: Text('${item.inspectionCode} • ${item.category} • ${item.syncState}'),
-                  trailing: Text(item.overallStatus, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(c.complaintCode,
+                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                          Chip(
+                            label: Text(c.currentStatus,
+                                style: const TextStyle(fontSize: 10)),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                        ],
+                      ),
+                      Text(c.productName,
+                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                      Text('${c.storeLocation} • ${c.reason}',
+                          style: const TextStyle(fontSize: 12, color: PackSureColors.textMuted)),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          OutlinedButton(
+                            onPressed: () async {
+                              await cmpRepo.updateStatus(
+                                complaintId: c.id,
+                                actorId: 'demo-inspector-1',
+                                newStatus: 'Resolved',
+                                note: 'Resolved locally by inspector',
+                              );
+                              setState(() {});
+                            },
+                            child: const Text('Resolve'),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: FilledButton(
+                              onPressed: () => _openInspectionFlow(
+                                initialProductName: c.productName,
+                                initialCategory: c.category,
+                                sourceComplaintId: c.id,
+                              ),
+                              child: const Text('Convert to Inspection'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               );
             },
@@ -176,39 +353,116 @@ class _InspectorShellState extends ConsumerState<InspectorShell> {
       );
     }
 
-    if (_tabIndex == 4) {
-      return ListView(
-        padding: const EdgeInsets.all(16),
+    if (_tabIndex == 3) {
+      return Column(
         children: [
-          const Card(
-            child: ListTile(
-              leading: Icon(Icons.badge_rounded, color: PackSureColors.navy800),
-              title: Text('Insp. Rajesh Deshmukh'),
-              subtitle: Text('Access Mode: LOCAL_DEMO (Not government-verified)'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: TextField(
+              decoration: const InputDecoration(
+                hintText: 'Search cases by product, ID, category...',
+                prefixIcon: Icon(Icons.search_rounded),
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (v) => setState(() => _caseSearch = v),
             ),
           ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: () {
-              ref.read(localAccessProvider.notifier).clearRole();
-              context.go('/roles');
-            },
-            icon: const Icon(Icons.logout_rounded),
-            label: const Text('Switch Role'),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: Row(
+              children: ['All', 'CONFIRMED_VIOLATION', 'COMPLIANT', 'DRAFT']
+                  .map(
+                    (f) => Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(f, style: const TextStyle(fontSize: 11)),
+                        selected: _caseFilter == f,
+                        onSelected: (_) => setState(() => _caseFilter = f),
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ),
+          Expanded(
+            child: FutureBuilder<List<Inspection>>(
+              future: inspRepo.listInspections(
+                query: _caseSearch,
+                status: _caseFilter,
+              ),
+              builder: (context, snap) {
+                final items = snap.data ?? [];
+                if (items.isEmpty) {
+                  return const Center(child: Text('No matching local inspections.'));
+                }
+                return ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: items.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, i) {
+                    final item = items[i];
+                    return Card(
+                      child: ListTile(
+                        title: Text(item.productName,
+                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                        subtitle: Text(
+                            '${item.inspectionCode} • ${item.category} • ${item.syncState}'),
+                        trailing: Text(item.overallStatus,
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                        onTap: () async {
+                          final snapshot =
+                              await inspRepo.getSnapshotForInspection(item.id);
+                          if (!context.mounted) return;
+                          showDialog(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              title: Text('Snapshot • ${item.inspectionCode}'),
+                              content: Text(
+                                snapshot == null
+                                    ? 'Draft not yet finalized.'
+                                    : 'Bundle: ${snapshot.resolvedRuleBundleVersion}\nSHA-256: ${snapshot.sha256Hash}',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(ctx),
+                                  child: const Text('Close'),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
           ),
         ],
       );
     }
 
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Text(
-          '${_titles[_tabIndex]} module scaffold ready for Phase 4B feature migration.',
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: PackSureColors.textSecondary),
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Card(
+          child: ListTile(
+            leading: Icon(Icons.badge_rounded, color: PackSureColors.navy800),
+            title: Text('Insp. Rajesh Deshmukh'),
+            subtitle: Text('Access Mode: LOCAL_DEMO (Not government-verified)'),
+          ),
         ),
-      ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: () {
+            ref.read(localAccessProvider.notifier).clearRole();
+            context.go('/roles');
+          },
+          icon: const Icon(Icons.logout_rounded),
+          label: const Text('Switch Role'),
+        ),
+      ],
     );
   }
 }
@@ -232,7 +486,8 @@ class _StatCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: const TextStyle(fontSize: 12, color: PackSureColors.textMuted)),
+            Text(label,
+                style: const TextStyle(fontSize: 12, color: PackSureColors.textMuted)),
             const SizedBox(height: 4),
             Text(
               value,
