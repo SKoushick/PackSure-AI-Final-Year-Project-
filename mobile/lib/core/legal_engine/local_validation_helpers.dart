@@ -1,7 +1,8 @@
-// Deterministic local declaration validation helpers (Phase 4B).
-// Mirrors the audited rules from the React prototype while keeping
-// unverified/demo legal rules explicitly tagged DEMO_ONLY / PENDING_VERIFICATION.
+// LEGACY Phase 4B local validation helpers.
+// Kept solely for backward-compatible Phase 4C unit tests.
+// Production Inspector and Seller workflows MUST use LegalRuleEngineService.
 
+@Deprecated('Use LegalRuleEngineService instead of legacy Phase 4B helpers')
 class DeclarationValidationResult {
   const DeclarationValidationResult({
     required this.status,

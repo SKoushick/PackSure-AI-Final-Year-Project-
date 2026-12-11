@@ -24,14 +24,20 @@ class ReportValidationEntry {
   const ReportValidationEntry({
     required this.result,
     this.ruleCode,
+    this.clauseReference,
     this.versionTag,
     this.verificationStatus,
+    this.approvalStatus,
+    this.evidenceSummary,
   });
 
   final ValidationResult result;
   final String? ruleCode;
+  final String? clauseReference;
   final String? versionTag;
   final String? verificationStatus;
+  final String? approvalStatus;
+  final String? evidenceSummary;
 }
 
 class InspectionReportPayload {
@@ -71,10 +77,7 @@ class InspectionReportPayload {
 }
 
 class _LoadedPdfFonts {
-  const _LoadedPdfFonts({
-    required this.base,
-    required this.fallbacks,
-  });
+  const _LoadedPdfFonts({required this.base, required this.fallbacks});
 
   final pw.Font base;
   final List<pw.Font> fallbacks;
@@ -122,10 +125,7 @@ class InspectionPdfGenerator {
     );
 
     final base = latin ?? pw.Font.helvetica();
-    final fallbacks = <pw.Font>[
-      ?devanagari,
-      ?tamil,
-    ];
+    final fallbacks = <pw.Font>[?devanagari, ?tamil];
     return _LoadedPdfFonts(base: base, fallbacks: fallbacks);
   }
 
@@ -140,7 +140,8 @@ class InspectionPdfGenerator {
     );
 
     final doc = pw.Document(
-      title: 'PackSure AI Inspection Report ${payload.inspection.inspectionCode}',
+      title:
+          'PackSure AI Inspection Report ${payload.inspection.inspectionCode}',
       author: payload.inspectorName,
       creator: 'PackSure AI Mobile (${payload.appVersion})',
       theme: theme,
@@ -153,7 +154,10 @@ class InspectionPdfGenerator {
     final warnBg = PdfColor.fromInt(0xFFFEF6E6);
     final warnBorder = PdfColor.fromInt(0xFFD99A25);
 
-    final manufacturerDecl = _findDeclValue(payload.declarations, 'manufacturer');
+    final manufacturerDecl = _findDeclValue(
+      payload.declarations,
+      'manufacturer',
+    );
     final imagePanelById = {
       for (final e in payload.images) e.image.id: e.image.panelType,
     };
@@ -181,7 +185,10 @@ class InspectionPdfGenerator {
               ),
               pw.Text(
                 'Report ID: ${payload.reportId}',
-                style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
+                style: const pw.TextStyle(
+                  fontSize: 8,
+                  color: PdfColors.grey700,
+                ),
               ),
             ],
           ),
@@ -197,11 +204,17 @@ class InspectionPdfGenerator {
             children: [
               pw.Text(
                 'Offline Decision-Support Report • Not Official Government Certification',
-                style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
+                style: const pw.TextStyle(
+                  fontSize: 8,
+                  color: PdfColors.grey700,
+                ),
               ),
               pw.Text(
                 'Page ${ctx.pageNumber} of ${ctx.pagesCount}',
-                style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
+                style: const pw.TextStyle(
+                  fontSize: 8,
+                  color: PdfColors.grey700,
+                ),
               ),
             ],
           ),
@@ -224,33 +237,48 @@ class InspectionPdfGenerator {
 
           // Section 1: Report Identification
           _sectionHeader('1. Report Identification', navy, teal),
-          _kvTable([
-            ['Report Title', 'PackSure AI — Legal Metrology Inspection Report'],
-            ['Report ID', payload.reportId],
-            ['Report Status', payload.reportStatus],
-            ['Inspection ID', payload.inspection.id],
-            ['Inspection Code', payload.inspection.inspectionCode],
-            ['Generated At (UTC)', payload.generatedAtUtc.toIso8601String()],
-            ['Application Version', payload.appVersion],
-          ], border, bgLight),
+          _kvTable(
+            [
+              [
+                'Report Title',
+                'PackSure AI — Legal Metrology Inspection Report',
+              ],
+              ['Report ID', payload.reportId],
+              ['Report Status', payload.reportStatus],
+              ['Inspection ID', payload.inspection.id],
+              ['Inspection Code', payload.inspection.inspectionCode],
+              ['Generated At (UTC)', payload.generatedAtUtc.toIso8601String()],
+              ['Application Version', payload.appVersion],
+            ],
+            border,
+            bgLight,
+          ),
           pw.SizedBox(height: 12),
 
           // Section 2: Inspection Details
           _sectionHeader('2. Inspection Details', navy, teal),
-          _kvTable([
+          _kvTable(
             [
-              'Local Inspector Identity',
-              '${payload.inspectorName} (${payload.inspection.inspectorId}) [${payload.inspectorRole}]',
+              [
+                'Local Inspector Identity',
+                '${payload.inspectorName} (${payload.inspection.inspectorId}) [${payload.inspectorRole}]',
+              ],
+              ['Inspection Reference Date', payload.inspection.referenceDate],
+              ['Product Name', payload.inspection.productName],
+              [
+                'Category / Package Type',
+                '${payload.inspection.category} • ${payload.inspection.packageType}',
+              ],
+              ['Sale Channel', payload.inspection.saleChannel],
+              if (manufacturerDecl != null && manufacturerDecl.isNotEmpty)
+                ['Manufacturer / Packer / Importer', manufacturerDecl],
+              if (payload.locationText != null &&
+                  payload.locationText!.trim().isNotEmpty)
+                ['Recorded Location', payload.locationText!.trim()],
             ],
-            ['Inspection Reference Date', payload.inspection.referenceDate],
-            ['Product Name', payload.inspection.productName],
-            ['Category / Package Type', '${payload.inspection.category} • ${payload.inspection.packageType}'],
-            ['Sale Channel', payload.inspection.saleChannel],
-            if (manufacturerDecl != null && manufacturerDecl.isNotEmpty)
-              ['Manufacturer / Packer / Importer', manufacturerDecl],
-            if (payload.locationText != null && payload.locationText!.trim().isNotEmpty)
-              ['Recorded Location', payload.locationText!.trim()],
-          ], border, bgLight),
+            border,
+            bgLight,
+          ),
           pw.SizedBox(height: 12),
 
           // Section 3: Package Evidence
@@ -284,7 +312,29 @@ class InspectionPdfGenerator {
           pw.SizedBox(height: 12),
 
           // Section 5: Legal Validation
-          _sectionHeader('5. Legal Validation (Demo & Verified Rules)', navy, teal),
+          _sectionHeader(
+            '5. Legal Validation (Versioned Rule Engine)',
+            navy,
+            teal,
+          ),
+          if (payload.validations.any(
+            (v) =>
+                v.verificationStatus == 'PENDING_VERIFICATION' ||
+                v.verificationStatus == 'CONFLICTING_SOURCES' ||
+                v.verificationStatus == 'DEMO_ONLY',
+          ))
+            pw.Container(
+              padding: const pw.EdgeInsets.all(6),
+              margin: const pw.EdgeInsets.only(bottom: 6),
+              decoration: pw.BoxDecoration(
+                color: warnBg,
+                border: pw.Border.all(color: warnBorder, width: 0.6),
+              ),
+              child: pw.Text(
+                'WARNING: Pending, conflicting, or demo-only legal provisions remain INACTIVE and were not used to generate violations.',
+                style: const pw.TextStyle(fontSize: 8),
+              ),
+            ),
           if (payload.validations.isEmpty)
             pw.Text(
               'No validation results recorded.',
@@ -295,11 +345,18 @@ class InspectionPdfGenerator {
           pw.SizedBox(height: 12),
 
           // Section 6: Inspector Review & Weight Verification
-          _sectionHeader('6. Inspector Review, Weight & Audit Trail', navy, teal),
+          _sectionHeader(
+            '6. Inspector Review, Weight & Audit Trail',
+            navy,
+            teal,
+          ),
           if (payload.weightVerifications.isNotEmpty) ...[
             pw.Text(
               'Weight Verification Records:',
-              style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold),
+              style: pw.TextStyle(
+                fontSize: 9.5,
+                fontWeight: pw.FontWeight.bold,
+              ),
             ),
             pw.SizedBox(height: 4),
             ...payload.weightVerifications.map(
@@ -321,7 +378,10 @@ class InspectionPdfGenerator {
           else ...[
             pw.Text(
               'Inspector Decisions & Quality Overrides:',
-              style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold),
+              style: pw.TextStyle(
+                fontSize: 9.5,
+                fontWeight: pw.FontWeight.bold,
+              ),
             ),
             pw.SizedBox(height: 4),
             ...payload.reviews.map(
@@ -338,36 +398,55 @@ class InspectionPdfGenerator {
             pw.SizedBox(height: 6),
             pw.Text(
               'Recorded Audit Events (${payload.auditLogs.length}):',
-              style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold),
+              style: pw.TextStyle(
+                fontSize: 9.5,
+                fontWeight: pw.FontWeight.bold,
+              ),
             ),
             pw.SizedBox(height: 4),
-            ...payload.auditLogs.take(12).map(
+            ...payload.auditLogs
+                .take(12)
+                .map(
                   (a) => pw.Text(
                     '• ${a.createdAt.toIso8601String()} | ${a.action} (${a.entityType}:${a.entityId}) by ${a.actorId}',
-                    style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey800),
+                    style: const pw.TextStyle(
+                      fontSize: 8,
+                      color: PdfColors.grey800,
+                    ),
                   ),
                 ),
           ],
           pw.SizedBox(height: 12),
 
           // Section 7: Final Outcome & Integrity
-          _sectionHeader('7. Final Outcome & Cryptographic Integrity', navy, teal),
-          _kvTable([
-            ['Final Inspection Outcome', payload.inspection.overallStatus],
-            ['Snapshot Reference ID', payload.snapshot?.id ?? 'NOT_FINALIZED'],
+          _sectionHeader(
+            '7. Final Outcome & Cryptographic Integrity',
+            navy,
+            teal,
+          ),
+          _kvTable(
             [
-              'Inspection Snapshot SHA-256',
-              payload.snapshot?.sha256Hash ?? 'NOT_AVAILABLE',
+              ['Final Inspection Outcome', payload.inspection.overallStatus],
+              [
+                'Snapshot Reference ID',
+                payload.snapshot?.id ?? 'NOT_FINALIZED',
+              ],
+              [
+                'Inspection Snapshot SHA-256',
+                payload.snapshot?.sha256Hash ?? 'NOT_AVAILABLE',
+              ],
+              [
+                'Rule Bundle Version',
+                payload.snapshot?.resolvedRuleBundleVersion ?? 'N/A',
+              ],
+              [
+                'PDF Integrity Note',
+                'PDF file SHA-256 is computed over these finalized PDF bytes and persisted separately in SQLite ReportRecords (distinct from Snapshot SHA-256).',
+              ],
             ],
-            [
-              'Rule Bundle Version',
-              payload.snapshot?.resolvedRuleBundleVersion ?? 'N/A',
-            ],
-            [
-              'PDF Integrity Note',
-              'PDF file SHA-256 is computed over these finalized PDF bytes and persisted separately in SQLite ReportRecords (distinct from Snapshot SHA-256).',
-            ],
-          ], border, bgLight),
+            border,
+            bgLight,
+          ),
         ],
       ),
     );
@@ -423,7 +502,10 @@ class InspectionPdfGenerator {
               padding: const pw.EdgeInsets.all(5),
               child: pw.Text(
                 row[0],
-                style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold),
+                style: pw.TextStyle(
+                  fontSize: 8.5,
+                  fontWeight: pw.FontWeight.bold,
+                ),
               ),
             ),
             pw.Padding(
@@ -473,7 +555,10 @@ class InspectionPdfGenerator {
                 : pw.Text(
                     'Image unavailable\n(missing/corrupt)',
                     textAlign: pw.TextAlign.center,
-                    style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.red700),
+                    style: const pw.TextStyle(
+                      fontSize: 7.5,
+                      color: PdfColors.red700,
+                    ),
                   ),
           ),
           pw.SizedBox(width: 10),
@@ -483,7 +568,10 @@ class InspectionPdfGenerator {
               children: [
                 pw.Text(
                   '${ev.image.panelType} Panel (${ev.image.id})',
-                  style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
+                  style: pw.TextStyle(
+                    fontSize: 9,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
                 ),
                 pw.SizedBox(height: 3),
                 pw.Text(
@@ -496,7 +584,10 @@ class InspectionPdfGenerator {
                 ),
                 pw.Text(
                   'Captured At (UTC): ${ev.image.capturedAt.toIso8601String()}',
-                  style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
+                  style: const pw.TextStyle(
+                    fontSize: 8,
+                    color: PdfColors.grey700,
+                  ),
                 ),
               ],
             ),
@@ -537,7 +628,8 @@ class InspectionPdfGenerator {
           final srcPanel = d.sourceImageId != null
               ? (imagePanelById[d.sourceImageId!] ?? d.sourceImageId!)
               : 'N/A';
-          final isManual = d.originTier == 'USER_CORRECTION' ||
+          final isManual =
+              d.originTier == 'USER_CORRECTION' ||
               d.originTier == 'INSPECTOR_CONFIRMED' ||
               d.scriptCode == 'TAMIL_UNSUPPORTED';
           final ocrConf = d.ocrConfidence != null
@@ -551,10 +643,10 @@ class InspectionPdfGenerator {
                 d.correctedValue != null && d.correctedValue!.trim().isNotEmpty
                     ? '${d.correctedValue}${isManual ? ' [Manual]' : ''}'
                     : (d.originTier == 'INSPECTOR_UNREADABLE'
-                        ? '[Marked Unreadable]'
-                        : d.originTier == 'INSPECTOR_NOT_PRESENT'
-                            ? '[Marked Not Present]'
-                            : '—'),
+                          ? '[Marked Unreadable]'
+                          : d.originTier == 'INSPECTOR_NOT_PRESENT'
+                          ? '[Marked Not Present]'
+                          : '—'),
               ),
               _td('${d.extractionStatus}\nSrc: $srcPanel\n${d.originTier}'),
               _td(ocrConf),
@@ -574,28 +666,28 @@ class InspectionPdfGenerator {
     return pw.Table(
       border: pw.TableBorder.all(color: border, width: 0.6),
       columnWidths: {
-        0: const pw.FlexColumnWidth(1.6),
-        1: const pw.FlexColumnWidth(1.5),
-        2: const pw.FlexColumnWidth(3.5),
+        0: const pw.FlexColumnWidth(1.8),
+        1: const pw.FlexColumnWidth(1.4),
+        2: const pw.FlexColumnWidth(3.4),
       },
       children: [
         pw.TableRow(
           decoration: pw.BoxDecoration(color: navy),
           children: [
-            _th('Rule & Version'),
-            _th('Status'),
-            _th('Explanation'),
+            _th('Rule, Clause & Version'),
+            _th('Status & Date'),
+            _th('Explanation & Evidence'),
           ],
         ),
         ...entries.map((e) {
           final ruleText =
-              '${e.ruleCode ?? e.result.legalRuleVersionId}\n${e.versionTag ?? ''}\n[${e.verificationStatus ?? 'DEMO_UNVERIFIED'}]';
+              '${e.ruleCode ?? e.result.legalRuleVersionId}\n${e.clauseReference ?? ''}\n${e.versionTag ?? ''}\n[${e.verificationStatus ?? 'PENDING_VERIFICATION'} / ${e.approvalStatus ?? 'DRAFT'}]';
+          final statusText =
+              '${e.result.status}\nEval: ${e.result.evaluatedAt.toIso8601String().split('T').first}${e.result.referenceDate != null ? '\nRef: ${e.result.referenceDate}' : ''}';
+          final expText =
+              '${e.result.explanation}${e.evidenceSummary != null && e.evidenceSummary!.isNotEmpty ? '\nEvidence: ${e.evidenceSummary}' : ''}';
           return pw.TableRow(
-            children: [
-              _td(ruleText),
-              _td(e.result.status),
-              _td(e.result.explanation),
-            ],
+            children: [_td(ruleText), _td(statusText), _td(expText)],
           );
         }),
       ],
@@ -603,21 +695,21 @@ class InspectionPdfGenerator {
   }
 
   pw.Widget _th(String text) => pw.Padding(
-        padding: const pw.EdgeInsets.all(5),
-        child: pw.Text(
-          text,
-          style: pw.TextStyle(
-            color: PdfColors.white,
-            fontSize: 8,
-            fontWeight: pw.FontWeight.bold,
-          ),
-        ),
-      );
+    padding: const pw.EdgeInsets.all(5),
+    child: pw.Text(
+      text,
+      style: pw.TextStyle(
+        color: PdfColors.white,
+        fontSize: 8,
+        fontWeight: pw.FontWeight.bold,
+      ),
+    ),
+  );
 
   pw.Widget _td(String text) => pw.Padding(
-        padding: const pw.EdgeInsets.all(5),
-        child: pw.Text(text, style: const pw.TextStyle(fontSize: 8)),
-      );
+    padding: const pw.EdgeInsets.all(5),
+    child: pw.Text(text, style: const pw.TextStyle(fontSize: 8)),
+  );
 }
 
 final inspectionPdfGeneratorProvider = Provider<InspectionPdfGenerator>(

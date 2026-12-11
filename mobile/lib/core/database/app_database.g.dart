@@ -9346,6 +9346,54 @@ class $ValidationResultsTable extends ValidationResults
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _referenceDateMeta = const VerificationMeta(
+    'referenceDate',
+  );
+  @override
+  late final GeneratedColumn<String> referenceDate = GeneratedColumn<String>(
+    'reference_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _inputValuesJsonMeta = const VerificationMeta(
+    'inputValuesJson',
+  );
+  @override
+  late final GeneratedColumn<String> inputValuesJson = GeneratedColumn<String>(
+    'input_values_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _evidenceRefsJsonMeta = const VerificationMeta(
+    'evidenceRefsJson',
+  );
+  @override
+  late final GeneratedColumn<String> evidenceRefsJson = GeneratedColumn<String>(
+    'evidence_refs_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isReevaluationMeta = const VerificationMeta(
+    'isReevaluation',
+  );
+  @override
+  late final GeneratedColumn<bool> isReevaluation = GeneratedColumn<bool>(
+    'is_reevaluation',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_reevaluation" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _evaluatedAtMeta = const VerificationMeta(
     'evaluatedAt',
   );
@@ -9365,6 +9413,10 @@ class $ValidationResultsTable extends ValidationResults
     declarationId,
     status,
     explanation,
+    referenceDate,
+    inputValuesJson,
+    evidenceRefsJson,
+    isReevaluation,
     evaluatedAt,
   ];
   @override
@@ -9434,6 +9486,42 @@ class $ValidationResultsTable extends ValidationResults
     } else if (isInserting) {
       context.missing(_explanationMeta);
     }
+    if (data.containsKey('reference_date')) {
+      context.handle(
+        _referenceDateMeta,
+        referenceDate.isAcceptableOrUnknown(
+          data['reference_date']!,
+          _referenceDateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('input_values_json')) {
+      context.handle(
+        _inputValuesJsonMeta,
+        inputValuesJson.isAcceptableOrUnknown(
+          data['input_values_json']!,
+          _inputValuesJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('evidence_refs_json')) {
+      context.handle(
+        _evidenceRefsJsonMeta,
+        evidenceRefsJson.isAcceptableOrUnknown(
+          data['evidence_refs_json']!,
+          _evidenceRefsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_reevaluation')) {
+      context.handle(
+        _isReevaluationMeta,
+        isReevaluation.isAcceptableOrUnknown(
+          data['is_reevaluation']!,
+          _isReevaluationMeta,
+        ),
+      );
+    }
     if (data.containsKey('evaluated_at')) {
       context.handle(
         _evaluatedAtMeta,
@@ -9478,6 +9566,22 @@ class $ValidationResultsTable extends ValidationResults
         DriftSqlType.string,
         data['${effectivePrefix}explanation'],
       )!,
+      referenceDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reference_date'],
+      ),
+      inputValuesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}input_values_json'],
+      ),
+      evidenceRefsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}evidence_refs_json'],
+      ),
+      isReevaluation: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_reevaluation'],
+      )!,
       evaluatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}evaluated_at'],
@@ -9499,6 +9603,10 @@ class ValidationResult extends DataClass
   final String? declarationId;
   final String status;
   final String explanation;
+  final String? referenceDate;
+  final String? inputValuesJson;
+  final String? evidenceRefsJson;
+  final bool isReevaluation;
   final DateTime evaluatedAt;
   const ValidationResult({
     required this.id,
@@ -9507,6 +9615,10 @@ class ValidationResult extends DataClass
     this.declarationId,
     required this.status,
     required this.explanation,
+    this.referenceDate,
+    this.inputValuesJson,
+    this.evidenceRefsJson,
+    required this.isReevaluation,
     required this.evaluatedAt,
   });
   @override
@@ -9520,6 +9632,16 @@ class ValidationResult extends DataClass
     }
     map['status'] = Variable<String>(status);
     map['explanation'] = Variable<String>(explanation);
+    if (!nullToAbsent || referenceDate != null) {
+      map['reference_date'] = Variable<String>(referenceDate);
+    }
+    if (!nullToAbsent || inputValuesJson != null) {
+      map['input_values_json'] = Variable<String>(inputValuesJson);
+    }
+    if (!nullToAbsent || evidenceRefsJson != null) {
+      map['evidence_refs_json'] = Variable<String>(evidenceRefsJson);
+    }
+    map['is_reevaluation'] = Variable<bool>(isReevaluation);
     map['evaluated_at'] = Variable<DateTime>(evaluatedAt);
     return map;
   }
@@ -9534,6 +9656,16 @@ class ValidationResult extends DataClass
           : Value(declarationId),
       status: Value(status),
       explanation: Value(explanation),
+      referenceDate: referenceDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(referenceDate),
+      inputValuesJson: inputValuesJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(inputValuesJson),
+      evidenceRefsJson: evidenceRefsJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(evidenceRefsJson),
+      isReevaluation: Value(isReevaluation),
       evaluatedAt: Value(evaluatedAt),
     );
   }
@@ -9552,6 +9684,10 @@ class ValidationResult extends DataClass
       declarationId: serializer.fromJson<String?>(json['declarationId']),
       status: serializer.fromJson<String>(json['status']),
       explanation: serializer.fromJson<String>(json['explanation']),
+      referenceDate: serializer.fromJson<String?>(json['referenceDate']),
+      inputValuesJson: serializer.fromJson<String?>(json['inputValuesJson']),
+      evidenceRefsJson: serializer.fromJson<String?>(json['evidenceRefsJson']),
+      isReevaluation: serializer.fromJson<bool>(json['isReevaluation']),
       evaluatedAt: serializer.fromJson<DateTime>(json['evaluatedAt']),
     );
   }
@@ -9565,6 +9701,10 @@ class ValidationResult extends DataClass
       'declarationId': serializer.toJson<String?>(declarationId),
       'status': serializer.toJson<String>(status),
       'explanation': serializer.toJson<String>(explanation),
+      'referenceDate': serializer.toJson<String?>(referenceDate),
+      'inputValuesJson': serializer.toJson<String?>(inputValuesJson),
+      'evidenceRefsJson': serializer.toJson<String?>(evidenceRefsJson),
+      'isReevaluation': serializer.toJson<bool>(isReevaluation),
       'evaluatedAt': serializer.toJson<DateTime>(evaluatedAt),
     };
   }
@@ -9576,6 +9716,10 @@ class ValidationResult extends DataClass
     Value<String?> declarationId = const Value.absent(),
     String? status,
     String? explanation,
+    Value<String?> referenceDate = const Value.absent(),
+    Value<String?> inputValuesJson = const Value.absent(),
+    Value<String?> evidenceRefsJson = const Value.absent(),
+    bool? isReevaluation,
     DateTime? evaluatedAt,
   }) => ValidationResult(
     id: id ?? this.id,
@@ -9586,6 +9730,16 @@ class ValidationResult extends DataClass
         : this.declarationId,
     status: status ?? this.status,
     explanation: explanation ?? this.explanation,
+    referenceDate: referenceDate.present
+        ? referenceDate.value
+        : this.referenceDate,
+    inputValuesJson: inputValuesJson.present
+        ? inputValuesJson.value
+        : this.inputValuesJson,
+    evidenceRefsJson: evidenceRefsJson.present
+        ? evidenceRefsJson.value
+        : this.evidenceRefsJson,
+    isReevaluation: isReevaluation ?? this.isReevaluation,
     evaluatedAt: evaluatedAt ?? this.evaluatedAt,
   );
   ValidationResult copyWithCompanion(ValidationResultsCompanion data) {
@@ -9604,6 +9758,18 @@ class ValidationResult extends DataClass
       explanation: data.explanation.present
           ? data.explanation.value
           : this.explanation,
+      referenceDate: data.referenceDate.present
+          ? data.referenceDate.value
+          : this.referenceDate,
+      inputValuesJson: data.inputValuesJson.present
+          ? data.inputValuesJson.value
+          : this.inputValuesJson,
+      evidenceRefsJson: data.evidenceRefsJson.present
+          ? data.evidenceRefsJson.value
+          : this.evidenceRefsJson,
+      isReevaluation: data.isReevaluation.present
+          ? data.isReevaluation.value
+          : this.isReevaluation,
       evaluatedAt: data.evaluatedAt.present
           ? data.evaluatedAt.value
           : this.evaluatedAt,
@@ -9619,6 +9785,10 @@ class ValidationResult extends DataClass
           ..write('declarationId: $declarationId, ')
           ..write('status: $status, ')
           ..write('explanation: $explanation, ')
+          ..write('referenceDate: $referenceDate, ')
+          ..write('inputValuesJson: $inputValuesJson, ')
+          ..write('evidenceRefsJson: $evidenceRefsJson, ')
+          ..write('isReevaluation: $isReevaluation, ')
           ..write('evaluatedAt: $evaluatedAt')
           ..write(')'))
         .toString();
@@ -9632,6 +9802,10 @@ class ValidationResult extends DataClass
     declarationId,
     status,
     explanation,
+    referenceDate,
+    inputValuesJson,
+    evidenceRefsJson,
+    isReevaluation,
     evaluatedAt,
   );
   @override
@@ -9644,6 +9818,10 @@ class ValidationResult extends DataClass
           other.declarationId == this.declarationId &&
           other.status == this.status &&
           other.explanation == this.explanation &&
+          other.referenceDate == this.referenceDate &&
+          other.inputValuesJson == this.inputValuesJson &&
+          other.evidenceRefsJson == this.evidenceRefsJson &&
+          other.isReevaluation == this.isReevaluation &&
           other.evaluatedAt == this.evaluatedAt);
 }
 
@@ -9654,6 +9832,10 @@ class ValidationResultsCompanion extends UpdateCompanion<ValidationResult> {
   final Value<String?> declarationId;
   final Value<String> status;
   final Value<String> explanation;
+  final Value<String?> referenceDate;
+  final Value<String?> inputValuesJson;
+  final Value<String?> evidenceRefsJson;
+  final Value<bool> isReevaluation;
   final Value<DateTime> evaluatedAt;
   final Value<int> rowid;
   const ValidationResultsCompanion({
@@ -9663,6 +9845,10 @@ class ValidationResultsCompanion extends UpdateCompanion<ValidationResult> {
     this.declarationId = const Value.absent(),
     this.status = const Value.absent(),
     this.explanation = const Value.absent(),
+    this.referenceDate = const Value.absent(),
+    this.inputValuesJson = const Value.absent(),
+    this.evidenceRefsJson = const Value.absent(),
+    this.isReevaluation = const Value.absent(),
     this.evaluatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -9673,6 +9859,10 @@ class ValidationResultsCompanion extends UpdateCompanion<ValidationResult> {
     this.declarationId = const Value.absent(),
     required String status,
     required String explanation,
+    this.referenceDate = const Value.absent(),
+    this.inputValuesJson = const Value.absent(),
+    this.evidenceRefsJson = const Value.absent(),
+    this.isReevaluation = const Value.absent(),
     required DateTime evaluatedAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -9688,6 +9878,10 @@ class ValidationResultsCompanion extends UpdateCompanion<ValidationResult> {
     Expression<String>? declarationId,
     Expression<String>? status,
     Expression<String>? explanation,
+    Expression<String>? referenceDate,
+    Expression<String>? inputValuesJson,
+    Expression<String>? evidenceRefsJson,
+    Expression<bool>? isReevaluation,
     Expression<DateTime>? evaluatedAt,
     Expression<int>? rowid,
   }) {
@@ -9699,6 +9893,10 @@ class ValidationResultsCompanion extends UpdateCompanion<ValidationResult> {
       if (declarationId != null) 'declaration_id': declarationId,
       if (status != null) 'status': status,
       if (explanation != null) 'explanation': explanation,
+      if (referenceDate != null) 'reference_date': referenceDate,
+      if (inputValuesJson != null) 'input_values_json': inputValuesJson,
+      if (evidenceRefsJson != null) 'evidence_refs_json': evidenceRefsJson,
+      if (isReevaluation != null) 'is_reevaluation': isReevaluation,
       if (evaluatedAt != null) 'evaluated_at': evaluatedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -9711,6 +9909,10 @@ class ValidationResultsCompanion extends UpdateCompanion<ValidationResult> {
     Value<String?>? declarationId,
     Value<String>? status,
     Value<String>? explanation,
+    Value<String?>? referenceDate,
+    Value<String?>? inputValuesJson,
+    Value<String?>? evidenceRefsJson,
+    Value<bool>? isReevaluation,
     Value<DateTime>? evaluatedAt,
     Value<int>? rowid,
   }) {
@@ -9721,6 +9923,10 @@ class ValidationResultsCompanion extends UpdateCompanion<ValidationResult> {
       declarationId: declarationId ?? this.declarationId,
       status: status ?? this.status,
       explanation: explanation ?? this.explanation,
+      referenceDate: referenceDate ?? this.referenceDate,
+      inputValuesJson: inputValuesJson ?? this.inputValuesJson,
+      evidenceRefsJson: evidenceRefsJson ?? this.evidenceRefsJson,
+      isReevaluation: isReevaluation ?? this.isReevaluation,
       evaluatedAt: evaluatedAt ?? this.evaluatedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -9747,6 +9953,18 @@ class ValidationResultsCompanion extends UpdateCompanion<ValidationResult> {
     if (explanation.present) {
       map['explanation'] = Variable<String>(explanation.value);
     }
+    if (referenceDate.present) {
+      map['reference_date'] = Variable<String>(referenceDate.value);
+    }
+    if (inputValuesJson.present) {
+      map['input_values_json'] = Variable<String>(inputValuesJson.value);
+    }
+    if (evidenceRefsJson.present) {
+      map['evidence_refs_json'] = Variable<String>(evidenceRefsJson.value);
+    }
+    if (isReevaluation.present) {
+      map['is_reevaluation'] = Variable<bool>(isReevaluation.value);
+    }
     if (evaluatedAt.present) {
       map['evaluated_at'] = Variable<DateTime>(evaluatedAt.value);
     }
@@ -9765,6 +9983,10 @@ class ValidationResultsCompanion extends UpdateCompanion<ValidationResult> {
           ..write('declarationId: $declarationId, ')
           ..write('status: $status, ')
           ..write('explanation: $explanation, ')
+          ..write('referenceDate: $referenceDate, ')
+          ..write('inputValuesJson: $inputValuesJson, ')
+          ..write('evidenceRefsJson: $evidenceRefsJson, ')
+          ..write('isReevaluation: $isReevaluation, ')
           ..write('evaluatedAt: $evaluatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -23943,6 +24165,10 @@ typedef $$ValidationResultsTableCreateCompanionBuilder =
       Value<String?> declarationId,
       required String status,
       required String explanation,
+      Value<String?> referenceDate,
+      Value<String?> inputValuesJson,
+      Value<String?> evidenceRefsJson,
+      Value<bool> isReevaluation,
       required DateTime evaluatedAt,
       Value<int> rowid,
     });
@@ -23954,6 +24180,10 @@ typedef $$ValidationResultsTableUpdateCompanionBuilder =
       Value<String?> declarationId,
       Value<String> status,
       Value<String> explanation,
+      Value<String?> referenceDate,
+      Value<String?> inputValuesJson,
+      Value<String?> evidenceRefsJson,
+      Value<bool> isReevaluation,
       Value<DateTime> evaluatedAt,
       Value<int> rowid,
     });
@@ -24066,6 +24296,26 @@ class $$ValidationResultsTableFilterComposer
 
   ColumnFilters<String> get explanation => $composableBuilder(
     column: $table.explanation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get referenceDate => $composableBuilder(
+    column: $table.referenceDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get inputValuesJson => $composableBuilder(
+    column: $table.inputValuesJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get evidenceRefsJson => $composableBuilder(
+    column: $table.evidenceRefsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isReevaluation => $composableBuilder(
+    column: $table.isReevaluation,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -24194,6 +24444,26 @@ class $$ValidationResultsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get referenceDate => $composableBuilder(
+    column: $table.referenceDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get inputValuesJson => $composableBuilder(
+    column: $table.inputValuesJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get evidenceRefsJson => $composableBuilder(
+    column: $table.evidenceRefsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isReevaluation => $composableBuilder(
+    column: $table.isReevaluation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get evaluatedAt => $composableBuilder(
     column: $table.evaluatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -24287,6 +24557,26 @@ class $$ValidationResultsTableAnnotationComposer
 
   GeneratedColumn<String> get explanation => $composableBuilder(
     column: $table.explanation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get referenceDate => $composableBuilder(
+    column: $table.referenceDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get inputValuesJson => $composableBuilder(
+    column: $table.inputValuesJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get evidenceRefsJson => $composableBuilder(
+    column: $table.evidenceRefsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isReevaluation => $composableBuilder(
+    column: $table.isReevaluation,
     builder: (column) => column,
   );
 
@@ -24436,6 +24726,10 @@ class $$ValidationResultsTableTableManager
                 Value<String?> declarationId = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<String> explanation = const Value.absent(),
+                Value<String?> referenceDate = const Value.absent(),
+                Value<String?> inputValuesJson = const Value.absent(),
+                Value<String?> evidenceRefsJson = const Value.absent(),
+                Value<bool> isReevaluation = const Value.absent(),
                 Value<DateTime> evaluatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ValidationResultsCompanion(
@@ -24445,6 +24739,10 @@ class $$ValidationResultsTableTableManager
                 declarationId: declarationId,
                 status: status,
                 explanation: explanation,
+                referenceDate: referenceDate,
+                inputValuesJson: inputValuesJson,
+                evidenceRefsJson: evidenceRefsJson,
+                isReevaluation: isReevaluation,
                 evaluatedAt: evaluatedAt,
                 rowid: rowid,
               ),
@@ -24456,6 +24754,10 @@ class $$ValidationResultsTableTableManager
                 Value<String?> declarationId = const Value.absent(),
                 required String status,
                 required String explanation,
+                Value<String?> referenceDate = const Value.absent(),
+                Value<String?> inputValuesJson = const Value.absent(),
+                Value<String?> evidenceRefsJson = const Value.absent(),
+                Value<bool> isReevaluation = const Value.absent(),
                 required DateTime evaluatedAt,
                 Value<int> rowid = const Value.absent(),
               }) => ValidationResultsCompanion.insert(
@@ -24465,6 +24767,10 @@ class $$ValidationResultsTableTableManager
                 declarationId: declarationId,
                 status: status,
                 explanation: explanation,
+                referenceDate: referenceDate,
+                inputValuesJson: inputValuesJson,
+                evidenceRefsJson: evidenceRefsJson,
+                isReevaluation: isReevaluation,
                 evaluatedAt: evaluatedAt,
                 rowid: rowid,
               ),

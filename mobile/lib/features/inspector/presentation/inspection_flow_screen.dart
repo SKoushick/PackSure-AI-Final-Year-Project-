@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/app_database.dart';
-import '../../../core/legal_engine/local_validation_helpers.dart';
+import '../../../core/legal_engine/legal_rule_engine_service.dart';
+import '../../../core/legal_engine/legal_rule_models.dart';
+import '../../../core/legal_engine/verified_rule_catalog.dart';
 import '../../../core/repositories/packsure_repositories.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../camera/presentation/package_camera_screen.dart';
@@ -47,6 +49,13 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
   late String _category;
   String _packageType = 'Pre-packed Retail Pouch';
   String _saleChannel = 'RETAIL';
+  final bool _isImported = false;
+  late final String _referenceDate = DateTime.now()
+      .toUtc()
+      .toIso8601String()
+      .split('T')
+      .first;
+  LegalRuleBundleEvaluation? _bundleEvaluation;
 
   // Step 2-3: Real camera capture & pixel-level IQA state
   List<InspectionImage> _panelImages = [];
@@ -137,10 +146,10 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
       _imageForPanel('FRONT') != null && _imageForPanel('BACK') != null;
 
   bool get _anyUnusableQuality => _panelImages.any(
-        (img) =>
-            img.iqaStatus == 'IMAGE_QUALITY_INSUFFICIENT' ||
-            img.iqaStatus == 'UNABLE_TO_ASSESS',
-      );
+    (img) =>
+        img.iqaStatus == 'IMAGE_QUALITY_INSUFFICIENT' ||
+        img.iqaStatus == 'UNABLE_TO_ASSESS',
+  );
 
   Future<void> _capturePanel(String panelType) async {
     if (_isCapturing || _inspectionId == null) return;
@@ -210,7 +219,9 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
     }
     final iqaService = ref.read(imageQualityServiceProvider);
     final storage = ref.read(appFileStorageProvider);
-    final updatedReports = Map<String, ImageQualityReport>.from(_qualityReports);
+    final updatedReports = Map<String, ImageQualityReport>.from(
+      _qualityReports,
+    );
     for (final img in _panelImages) {
       if (!updatedReports.containsKey(img.panelType)) {
         try {
@@ -219,12 +230,14 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
             final bytes = await file.readAsBytes();
             updatedReports[img.panelType] = await iqaService.assessBytes(bytes);
           } else {
-            updatedReports[img.panelType] =
-                await iqaService.assessBytes(Uint8List(0));
+            updatedReports[img.panelType] = await iqaService.assessBytes(
+              Uint8List(0),
+            );
           }
         } catch (_) {
-          updatedReports[img.panelType] =
-              await iqaService.assessBytes(Uint8List(0));
+          updatedReports[img.panelType] = await iqaService.assessBytes(
+            Uint8List(0),
+          );
         }
       }
     }
@@ -246,7 +259,9 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
         );
         return;
       }
-      await ref.read(inspectionRepoProvider).saveInspectorReview(
+      await ref
+          .read(inspectionRepoProvider)
+          .saveInspectorReview(
             inspectionId: _inspectionId!,
             inspectorId: 'demo-inspector-1',
             decision: 'QUALITY_OVERRIDE',
@@ -286,7 +301,9 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
         _declarations = loaded;
       });
       if (_ocrScriptMode == OcrScriptMode.tamilUnsupported) {
-        _toast('Tamil OCR unsupported by ML Kit v2; manual transcription ready.');
+        _toast(
+          'Tamil OCR unsupported by ML Kit v2; manual transcription ready.',
+        );
       } else if (summary.reusedCachedCount > 0) {
         _toast(
           'OCR complete (${summary.reusedCachedCount} cached panel result(s) reused).',
@@ -307,7 +324,9 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
       _toast('Cannot accept an empty value; use Edit or Not Present.');
       return;
     }
-    await ref.read(ocrRepoProvider).updateDeclarationValue(
+    await ref
+        .read(ocrRepoProvider)
+        .updateDeclarationValue(
           declarationId: dec.id,
           correctedValue: val,
           originTier: 'INSPECTOR_CONFIRMED',
@@ -321,7 +340,9 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
   }
 
   Future<void> _markUnreadable(ExtractedDeclaration dec) async {
-    await ref.read(ocrRepoProvider).updateDeclarationValue(
+    await ref
+        .read(ocrRepoProvider)
+        .updateDeclarationValue(
           declarationId: dec.id,
           correctedValue: '',
           originTier: 'INSPECTOR_UNREADABLE',
@@ -336,7 +357,9 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
   }
 
   Future<void> _markNotPresent(ExtractedDeclaration dec) async {
-    await ref.read(ocrRepoProvider).updateDeclarationValue(
+    await ref
+        .read(ocrRepoProvider)
+        .updateDeclarationValue(
           declarationId: dec.id,
           correctedValue: '',
           originTier: 'INSPECTOR_NOT_PRESENT',
@@ -381,7 +404,9 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
     ctrl.dispose();
     if (saved == null || saved.isEmpty) return;
 
-    await ref.read(ocrRepoProvider).updateDeclarationValue(
+    await ref
+        .read(ocrRepoProvider)
+        .updateDeclarationValue(
           declarationId: dec.id,
           correctedValue: saved,
           originTier: 'USER_CORRECTION',
@@ -394,48 +419,74 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
   }
 
   Future<void> _runLegalValidation() async {
-    final rules = await ref.read(legalRuleRepoProvider).listRuleVersions();
-    final ruleByField = <String, LegalRuleVersion>{};
-    for (final r in rules) {
-      if (r.versionTag.contains('DEMO')) {
-        if (r.legalRuleId == 'rule-r6-1a') ruleByField['manufacturer'] = r;
-        if (r.legalRuleId == 'rule-r6-1c') ruleByField['net_qty'] = r;
-        if (r.legalRuleId == 'rule-r6-1e') ruleByField['mrp'] = r;
-        if (r.legalRuleId == 'rule-r6-2') ruleByField['consumer_care'] = r;
-      }
-    }
+    final parsedQty = _parseNetQtyFromDeclarations(_declarations);
+    final measuredWeight = double.tryParse(_weightCtrl.text.trim());
 
-    final results =
-        <({String ruleVersionId, String? declarationId, String status, String explanation})>[];
-    for (final dec in _declarations) {
-      final effectiveVal = dec.correctedValue ?? dec.extractedValue;
-      final effectiveConf =
-          dec.correctedValue != null && dec.correctedValue!.trim().isNotEmpty
-              ? 100.0
-              : dec.ocrConfidence;
-      final res = evaluateDeclarationField(
-        dec.fieldKey,
-        effectiveVal,
-        confidence: effectiveConf,
-        extractionStatus: dec.extractionStatus,
-        originTier: dec.originTier,
-      );
-      final rv = ruleByField[dec.fieldKey];
-      if (rv != null) {
-        results.add((
-          ruleVersionId: rv.id,
-          declarationId: dec.id,
-          status: res.status,
-          explanation: '${res.reason} [${rv.verificationStatus}]',
-        ));
-      }
-    }
+    final evidenceRefs = _declarations
+        .map(
+          (d) => LegalEvidenceReference(
+            declarationId: d.id,
+            sourceImageId: d.sourceImageId,
+            fieldKey: d.fieldKey,
+            extractedValue: d.extractedValue,
+            correctedValue: d.correctedValue,
+            ocrConfidence: d.ocrConfidence,
+            originTier: d.originTier,
+            extractionStatus: d.extractionStatus,
+            scriptCode: d.scriptCode,
+          ),
+        )
+        .toList();
 
-    await ref.read(inspectionRepoProvider).saveValidationResults(
+    final input = LegalValidationInput(
+      inspectionId: _inspectionId!,
+      referenceDate: _referenceDate,
+      productName: _productCtrl.text.trim(),
+      productCategory: _category,
+      packageType: _packageType,
+      saleChannel: _saleChannel,
+      isImported: _isImported,
+      declaredNetQtyValue: parsedQty?.value,
+      declaredNetQtyUnit: parsedQty?.unit,
+      measuredWeightValue: measuredWeight,
+      measuredWeightUnit: measuredWeight != null ? 'g' : null,
+      declarations: evidenceRefs,
+    );
+
+    final evaluation = ref
+        .read(legalRuleEngineProvider)
+        .evaluateInspection(input: input);
+
+    await ref
+        .read(inspectionRepoProvider)
+        .saveEngineValidationResults(
           inspectionId: _inspectionId!,
-          results: results,
+          evaluation: evaluation,
         );
-    setState(() => _step = 4);
+
+    if (!mounted) return;
+    setState(() {
+      _bundleEvaluation = evaluation;
+      _step = 4;
+    });
+  }
+
+  ({double value, String unit})? _parseNetQtyFromDeclarations(
+    List<ExtractedDeclaration> decls,
+  ) {
+    for (final d in decls) {
+      if (d.fieldKey == 'net_qty') {
+        final raw = (d.correctedValue ?? d.extractedValue).trim();
+        final m = RegExp(r'^(\d+(?:\.\d+)?)\s*([a-zA-Z]+)').firstMatch(raw);
+        if (m != null) {
+          final v = double.tryParse(m.group(1)!);
+          if (v != null && v > 0) {
+            return (value: v, unit: m.group(2)!);
+          }
+        }
+      }
+    }
+    return null;
   }
 
   Future<void> _recordDecision(String decision, String newStatus) async {
@@ -444,7 +495,9 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
       return;
     }
     final prev = _inspectorDecision;
-    await ref.read(inspectionRepoProvider).saveInspectorReview(
+    await ref
+        .read(inspectionRepoProvider)
+        .saveInspectorReview(
           inspectionId: _inspectionId!,
           inspectorId: 'demo-inspector-1',
           decision: decision,
@@ -477,30 +530,27 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
           : _scaleCtrl.text.trim(),
     );
 
-    final rules = await ref.read(legalRuleRepoProvider).listRuleVersions();
-    final ruleSnapshot = rules
-        .map((r) => {
-              'ruleId': r.legalRuleId,
-              'versionTag': r.versionTag,
-              'verificationStatus': r.verificationStatus,
-              'effectiveFrom': r.effectiveFrom,
-            })
+    final ruleSnapshot = VerifiedRuleCatalog.allRules
+        .map((r) => r.toSnapshotJson())
         .toList();
     final ocrSnapshot = _declarations
-        .map((d) => {
-              'fieldKey': d.fieldKey,
-              'extracted': d.extractedValue,
-              'corrected': d.correctedValue,
-              'confidence': d.confidence,
-              'originTier': d.originTier,
-            })
+        .map(
+          (d) => {
+            'fieldKey': d.fieldKey,
+            'extracted': d.extractedValue,
+            'corrected': d.correctedValue,
+            'ocrConfidence': d.ocrConfidence,
+            'extractionStatus': d.extractionStatus,
+            'originTier': d.originTier,
+          },
+        )
         .toList();
 
     final sha = await inspRepo.finalizeInspection(
       inspectionId: _inspectionId!,
       inspectorId: 'demo-inspector-1',
       finalStatus: _inspectorDecision,
-      ruleBundleVersion: 'v2024.2-DEMO',
+      ruleBundleVersion: 'v2026.06-VERIFIED-GUARDED',
       ruleSnapshot: ruleSnapshot,
       ocrSnapshot: ocrSnapshot,
     );
@@ -536,7 +586,9 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
         _reportHistory = history;
         if (moveToStep7) _step = 6;
       });
-      _toast('Offline PDF report saved locally (${record.fileSizeBytes ?? 0} bytes)');
+      _toast(
+        'Offline PDF report saved locally (${record.fileSizeBytes ?? 0} bytes)',
+      );
     } finally {
       if (mounted) {
         setState(() => _isGeneratingPdf = false);
@@ -719,8 +771,8 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
                       color: img == null
                           ? PackSureColors.textSecondary
                           : (img.iqaStatus == 'PASS'
-                              ? PackSureColors.success
-                              : PackSureColors.warning),
+                                ? PackSureColors.success
+                                : PackSureColors.warning),
                     ),
                   ),
                 ],
@@ -758,7 +810,9 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
       );
     }
     return FutureBuilder<File>(
-      future: ref.read(appFileStorageProvider).resolveRelativePath(img.localFilePath),
+      future: ref
+          .read(appFileStorageProvider)
+          .resolveRelativePath(img.localFilePath),
       builder: (context, snap) {
         if (!snap.hasData) {
           return const SizedBox(width: 52, height: 52);
@@ -846,8 +900,8 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
     final statusColor = isPass
         ? PackSureColors.success
         : (img.iqaStatus == 'UNABLE_TO_ASSESS'
-            ? PackSureColors.danger
-            : PackSureColors.warning);
+              ? PackSureColors.danger
+              : PackSureColors.warning);
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: Padding(
@@ -867,8 +921,9 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
                   ),
                 ),
                 TextButton(
-                  onPressed:
-                      _isCapturing ? null : () => _capturePanel(img.panelType),
+                  onPressed: _isCapturing
+                      ? null
+                      : () => _capturePanel(img.panelType),
                   child: const Text('Retake'),
                 ),
               ],
@@ -922,11 +977,13 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
   }
 
   Widget _buildStep5() {
-    final rule26 = evaluateRule26Exemption(
-      qtyValue: 200.0,
-      qtyUnit: 'g',
-      category: _category,
-    );
+    final eval = _bundleEvaluation;
+    if (eval == null) {
+      return const Center(child: Text('Run Legal Validation to view results.'));
+    }
+    final activeResults = eval.results.where((r) => r.executed).toList();
+    final inactiveResults = eval.results.where((r) => !r.executed).toList();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -935,57 +992,113 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
           decoration: BoxDecoration(
             color: PackSureColors.navy50,
             borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: PackSureColors.navy100),
           ),
           child: Text(
-            'Rule 26 Check (Demo): ${rule26.status}\n${rule26.reason}',
+            'Versioned Legal Rule Engine • Ref Date: $_referenceDate • Channel: $_saleChannel\n'
+            'Executed Verified Rules: ${eval.executedRuleCount} • Guarded/Inactive Rules: ${eval.blockedRuleCount}',
             style: const TextStyle(fontSize: 12),
           ),
         ),
-        const SizedBox(height: 12),
-        ..._declarations.map((dec) {
-          final val = dec.correctedValue ?? dec.extractedValue;
-          final conf =
-              dec.correctedValue != null && dec.correctedValue!.trim().isNotEmpty
-                  ? 100.0
-                  : dec.ocrConfidence;
-          final res = evaluateDeclarationField(
-            dec.fieldKey,
-            val,
-            confidence: conf,
-            extractionStatus: dec.extractionStatus,
-            originTier: dec.originTier,
-          );
-          return Card(
-            margin: const EdgeInsets.only(bottom: 10),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(dec.fieldKey.toUpperCase(),
-                          style: const TextStyle(fontWeight: FontWeight.w700)),
-                      Chip(
-                        label: Text(res.status, style: const TextStyle(fontSize: 10)),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(res.reason, style: const TextStyle(fontSize: 12)),
-                ],
-              ),
+        const SizedBox(height: 10),
+        ...activeResults.map((r) => _buildRuleResultCard(r)),
+        if (inactiveResults.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          ExpansionTile(
+            title: Text(
+              'Inactive / Pending / Non-Applicable Rules (${inactiveResults.length})',
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
             ),
-          );
-        }),
+            children: inactiveResults.map(_buildRuleResultCard).toList(),
+          ),
+        ],
         const SizedBox(height: 8),
         FilledButton(
           onPressed: () => setState(() => _step = 5),
           child: const Text('Proceed to Review & Weight'),
         ),
       ],
+    );
+  }
+
+  Widget _buildRuleResultCard(LegalRuleEvaluationResult r) {
+    final Color statusColor;
+    switch (r.status) {
+      case LegalValidationStatus.compliant:
+      case LegalValidationStatus.exempt:
+        statusColor = PackSureColors.success;
+      case LegalValidationStatus.potentialNonCompliance:
+        statusColor = PackSureColors.danger;
+      case LegalValidationStatus.unableToVerify:
+      case LegalValidationStatus.manualReviewRequired:
+        statusColor = PackSureColors.warning;
+      case LegalValidationStatus.notApplicable:
+        statusColor = PackSureColors.textSecondary;
+    }
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    '${r.ruleCode} • ${r.clauseReference}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: statusColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    r.status.code,
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: statusColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 3),
+            Text(
+              '${r.versionTag} • ${r.verificationStatus.code} / ${r.approvalStatus.code}',
+              style: const TextStyle(
+                fontSize: 11,
+                color: PackSureColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(r.reason, style: const TextStyle(fontSize: 12)),
+            if (r.evidenceReferences.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  'Evidence: ${r.evidenceReferences.map((e) => '${e.fieldKey}="${e.effectiveValue}" (${e.originTier})').join(', ')}',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: PackSureColors.navy800,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -1024,8 +1137,7 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
                 style: FilledButton.styleFrom(
                   backgroundColor: PackSureColors.success,
                 ),
-                onPressed: () =>
-                    _recordDecision('MARK_COMPLIANT', 'COMPLIANT'),
+                onPressed: () => _recordDecision('MARK_COMPLIANT', 'COMPLIANT'),
                 child: const Text('Mark Compliant'),
               ),
             ),
@@ -1033,8 +1145,7 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
         ),
         const SizedBox(height: 8),
         OutlinedButton(
-          onPressed: () =>
-              _recordDecision('OVERRIDE', 'OVERRIDE_COMPLIANT'),
+          onPressed: () => _recordDecision('OVERRIDE', 'OVERRIDE_COMPLIANT'),
           child: const Text('Override with Rationale'),
         ),
         const Divider(height: 28),
@@ -1089,7 +1200,9 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text('Inspection ID: $_inspectionId'),
-                Text('Report ID: ${latest?.id ?? '-'} (${latest?.reportStatus ?? 'FINALIZED'})'),
+                Text(
+                  'Report ID: ${latest?.id ?? '-'} (${latest?.reportStatus ?? 'FINALIZED'})',
+                ),
                 Text('Decision: $_inspectorDecision'),
                 Text('Snapshot ID: ${latest?.snapshotId ?? '-'}'),
                 Text('Snapshot SHA-256: ${_snapshotSha256 ?? '-'}'),
@@ -1105,9 +1218,9 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
           onPressed: (_isGeneratingPdf || _snapshotSha256 == null)
               ? null
               : () => _generatePdfReport(
-                    snapshotSha256: _snapshotSha256!,
-                    reportStatus: 'REGENERATED',
-                  ),
+                  snapshotSha256: _snapshotSha256!,
+                  reportStatus: 'REGENERATED',
+                ),
           icon: const Icon(Icons.picture_as_pdf_outlined),
           label: Text(
             _isGeneratingPdf
@@ -1127,7 +1240,9 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
               margin: const EdgeInsets.only(bottom: 6),
               child: ListTile(
                 dense: true,
-                title: Text('${r.reportStatus} • ${r.fileSizeBytes ?? 0} bytes'),
+                title: Text(
+                  '${r.reportStatus} • ${r.fileSizeBytes ?? 0} bytes',
+                ),
                 subtitle: Text(
                   '${r.generatedAt.toIso8601String()}\nPDF SHA: ${r.pdfSha256 ?? '-'}',
                 ),

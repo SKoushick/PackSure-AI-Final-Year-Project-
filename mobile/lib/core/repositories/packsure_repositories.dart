@@ -8,6 +8,8 @@ import 'package:uuid/uuid.dart';
 import '../../features/ocr/domain/ocr_models.dart';
 import '../../features/reports/domain/inspection_pdf_generator.dart';
 import '../database/app_database.dart';
+import '../legal_engine/legal_rule_engine_service.dart';
+import '../legal_engine/verified_rule_catalog.dart';
 import '../storage/app_file_storage.dart';
 
 const _uuid = Uuid();
@@ -35,7 +37,9 @@ class InspectionRepository {
     final refDate = now.toIso8601String().split('T').first;
 
     await db.transaction(() async {
-      await db.into(db.inspections).insert(
+      await db
+          .into(db.inspections)
+          .insert(
             InspectionsCompanion.insert(
               id: id,
               inspectionCode: code,
@@ -55,9 +59,9 @@ class InspectionRepository {
           );
 
       if (sourceComplaintId != null) {
-        await (db.update(db.complaints)
-              ..where((t) => t.id.equals(sourceComplaintId)))
-            .write(
+        await (db.update(
+          db.complaints,
+        )..where((t) => t.id.equals(sourceComplaintId))).write(
           ComplaintsCompanion(
             currentStatus: const Value('Inspection Initiated'),
             updatedAt: Value(now),
@@ -65,7 +69,9 @@ class InspectionRepository {
         );
       }
 
-      await db.into(db.auditLogs).insert(
+      await db
+          .into(db.auditLogs)
+          .insert(
             AuditLogsCompanion.insert(
               id: _uuid.v4(),
               actorId: inspectorId,
@@ -97,7 +103,9 @@ class InspectionRepository {
       bytes: imageBytes,
     );
     final imgId = _uuid.v4();
-    await db.into(db.inspectionImages).insert(
+    await db
+        .into(db.inspectionImages)
+        .insert(
           InspectionImagesCompanion.insert(
             id: imgId,
             inspectionId: inspectionId,
@@ -114,7 +122,9 @@ class InspectionRepository {
     return imgId;
   }
 
-  Future<List<InspectionImage>> getPanelImagesForInspection(String inspectionId) {
+  Future<List<InspectionImage>> getPanelImagesForInspection(
+    String inspectionId,
+  ) {
     return (db.select(db.inspectionImages)
           ..where((t) => t.inspectionId.equals(inspectionId))
           ..orderBy([(t) => OrderingTerm.asc(t.capturedAt)]))
@@ -125,16 +135,19 @@ class InspectionRepository {
     required String imageId,
     required String inspectorId,
   }) async {
-    final existing = await (db.select(db.inspectionImages)
-          ..where((t) => t.id.equals(imageId)))
-        .getSingleOrNull();
+    final existing = await (db.select(
+      db.inspectionImages,
+    )..where((t) => t.id.equals(imageId))).getSingleOrNull();
     if (existing == null) return;
 
     await storage.deleteRelativePath(existing.localFilePath);
     await db.transaction(() async {
-      await (db.delete(db.inspectionImages)..where((t) => t.id.equals(imageId)))
-          .go();
-      await db.into(db.auditLogs).insert(
+      await (db.delete(
+        db.inspectionImages,
+      )..where((t) => t.id.equals(imageId))).go();
+      await db
+          .into(db.auditLogs)
+          .insert(
             AuditLogsCompanion.insert(
               id: _uuid.v4(),
               actorId: inspectorId,
@@ -142,7 +155,9 @@ class InspectionRepository {
               entityType: 'INSPECTION_IMAGE',
               entityId: imageId,
               action: 'DELETED_IMAGE',
-              note: Value('Removed ${existing.panelType} panel image for retake'),
+              note: Value(
+                'Removed ${existing.panelType} panel image for retake',
+              ),
               createdAt: DateTime.now().toUtc(),
             ),
           );
@@ -151,15 +166,25 @@ class InspectionRepository {
 
   Future<void> saveValidationResults({
     required String inspectionId,
-    required List<({String ruleVersionId, String? declarationId, String status, String explanation})> results,
+    required List<
+      ({
+        String ruleVersionId,
+        String? declarationId,
+        String status,
+        String explanation,
+      })
+    >
+    results,
   }) async {
     final now = DateTime.now().toUtc();
     await db.transaction(() async {
-      await (db.delete(db.validationResults)
-            ..where((t) => t.inspectionId.equals(inspectionId)))
-          .go();
+      await (db.delete(
+        db.validationResults,
+      )..where((t) => t.inspectionId.equals(inspectionId))).go();
       for (final r in results) {
-        await db.into(db.validationResults).insert(
+        await db
+            .into(db.validationResults)
+            .insert(
               ValidationResultsCompanion.insert(
                 id: _uuid.v4(),
                 inspectionId: inspectionId,
@@ -168,6 +193,57 @@ class InspectionRepository {
                 status: r.status,
                 explanation: r.explanation,
                 evaluatedAt: now,
+              ),
+            );
+      }
+    });
+  }
+
+  Future<void> saveEngineValidationResults({
+    required String inspectionId,
+    required LegalRuleBundleEvaluation evaluation,
+    bool isReevaluation = false,
+  }) async {
+    await LegalRuleRepository(db).ensureVerifiedCatalogSeeded();
+    await db.transaction(() async {
+      if (!isReevaluation) {
+        await (db.delete(db.validationResults)..where(
+              (t) =>
+                  t.inspectionId.equals(inspectionId) &
+                  t.isReevaluation.equals(false),
+            ))
+            .go();
+      }
+      for (final r in evaluation.results) {
+        final primaryDeclId = r.evidenceReferences.isNotEmpty
+            ? r.evidenceReferences.first.declarationId
+            : null;
+        final evSummary = r.evidenceReferences
+            .map(
+              (e) => {
+                'fieldKey': e.fieldKey,
+                'extracted': e.extractedValue,
+                'corrected': e.correctedValue,
+                'ocrConfidence': e.ocrConfidence,
+                'originTier': e.originTier,
+              },
+            )
+            .toList();
+        await db
+            .into(db.validationResults)
+            .insert(
+              ValidationResultsCompanion.insert(
+                id: _uuid.v4(),
+                inspectionId: inspectionId,
+                legalRuleVersionId: r.versionId,
+                declarationId: Value(primaryDeclId),
+                status: r.status.code,
+                explanation: r.explanation,
+                referenceDate: Value(r.referenceDate),
+                inputValuesJson: Value(jsonEncode(r.inputValuesUsed)),
+                evidenceRefsJson: Value(jsonEncode(evSummary)),
+                isReevaluation: Value(isReevaluation),
+                evaluatedAt: r.evaluatedAtUtc,
               ),
             );
       }
@@ -185,7 +261,9 @@ class InspectionRepository {
   }) async {
     final now = DateTime.now().toUtc();
     await db.transaction(() async {
-      await db.into(db.inspectorReviews).insert(
+      await db
+          .into(db.inspectorReviews)
+          .insert(
             InspectorReviewsCompanion.insert(
               id: _uuid.v4(),
               inspectionId: inspectionId,
@@ -199,7 +277,9 @@ class InspectionRepository {
             ),
           );
 
-      await db.into(db.auditLogs).insert(
+      await db
+          .into(db.auditLogs)
+          .insert(
             AuditLogsCompanion.insert(
               id: _uuid.v4(),
               actorId: inspectorId,
@@ -225,7 +305,9 @@ class InspectionRepository {
     required String scaleIdentifier,
   }) async {
     final now = DateTime.now().toUtc();
-    await db.into(db.weightVerifications).insertOnConflictUpdate(
+    await db
+        .into(db.weightVerifications)
+        .insertOnConflictUpdate(
           WeightVerificationsCompanion.insert(
             id: _uuid.v4(),
             inspectionId: inspectionId,
@@ -251,11 +333,15 @@ class InspectionRepository {
     final ruleJson = jsonEncode(ruleSnapshot);
     final ocrJson = jsonEncode(ocrSnapshot);
     final sha256Hash = sha256
-        .convert(utf8.encode('$inspectionId|$ruleBundleVersion|$ruleJson|$ocrJson'))
+        .convert(
+          utf8.encode('$inspectionId|$ruleBundleVersion|$ruleJson|$ocrJson'),
+        )
         .toString();
 
     await db.transaction(() async {
-      await db.into(db.inspectionSnapshots).insertOnConflictUpdate(
+      await db
+          .into(db.inspectionSnapshots)
+          .insertOnConflictUpdate(
             InspectionSnapshotsCompanion.insert(
               id: _uuid.v4(),
               inspectionId: inspectionId,
@@ -267,9 +353,9 @@ class InspectionRepository {
             ),
           );
 
-      await (db.update(db.inspections)
-            ..where((t) => t.id.equals(inspectionId)))
-          .write(
+      await (db.update(
+        db.inspections,
+      )..where((t) => t.id.equals(inspectionId))).write(
         InspectionsCompanion(
           overallStatus: Value(finalStatus),
           syncState: const Value('LOCAL_ONLY'),
@@ -277,7 +363,9 @@ class InspectionRepository {
         ),
       );
 
-      await db.into(db.auditLogs).insert(
+      await db
+          .into(db.auditLogs)
+          .insert(
             AuditLogsCompanion.insert(
               id: _uuid.v4(),
               actorId: inspectorId,
@@ -296,16 +384,19 @@ class InspectionRepository {
     return sha256Hash;
   }
 
-  Future<List<Inspection>> listInspections({String? query, String? status}) async {
-    final all = await (db.select(db.inspections)
-          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
-        .get();
+  Future<List<Inspection>> listInspections({
+    String? query,
+    String? status,
+  }) async {
+    final all = await (db.select(
+      db.inspections,
+    )..orderBy([(t) => OrderingTerm.desc(t.createdAt)])).get();
     return all.where((row) {
-      final matchesStatus = status == null ||
-          status == 'All' ||
-          row.overallStatus == status;
+      final matchesStatus =
+          status == null || status == 'All' || row.overallStatus == status;
       final q = (query ?? '').trim().toLowerCase();
-      final matchesQuery = q.isEmpty ||
+      final matchesQuery =
+          q.isEmpty ||
           row.productName.toLowerCase().contains(q) ||
           row.inspectionCode.toLowerCase().contains(q) ||
           row.category.toLowerCase().contains(q);
@@ -314,9 +405,9 @@ class InspectionRepository {
   }
 
   Future<InspectionSnapshot?> getSnapshotForInspection(String inspectionId) {
-    return (db.select(db.inspectionSnapshots)
-          ..where((t) => t.inspectionId.equals(inspectionId)))
-        .getSingleOrNull();
+    return (db.select(
+      db.inspectionSnapshots,
+    )..where((t) => t.inspectionId.equals(inspectionId))).getSingleOrNull();
   }
 }
 
@@ -327,34 +418,49 @@ class OcrRepository {
   Future<void> saveSimulatedOcrExtraction({
     required String inspectionId,
     required String inspectionImageId,
-    required List<({String fieldKey, String value, double confidence, Map<String, num> bbox})> fields,
+    required List<
+      ({
+        String fieldKey,
+        String value,
+        double confidence,
+        Map<String, num> bbox,
+      })
+    >
+    fields,
   }) async {
     final now = DateTime.now().toUtc();
     final extractionId = _uuid.v4();
     final meanConf = fields.isEmpty
         ? 0.0
         : fields.map((f) => f.confidence).reduce((a, b) => a + b) /
-            fields.length;
+              fields.length;
 
     await db.transaction(() async {
-      await db.into(db.ocrExtractions).insert(
+      await db
+          .into(db.ocrExtractions)
+          .insert(
             OcrExtractionsCompanion.insert(
               id: extractionId,
               inspectionImageId: inspectionImageId,
               engineName: 'PHASE_4B_DEMO_INTERFACE',
-              rawPayloadJson: jsonEncode({'simulated': true, 'count': fields.length}),
+              rawPayloadJson: jsonEncode({
+                'simulated': true,
+                'count': fields.length,
+              }),
               meanConfidence: Value(meanConf),
               processingMs: const Value(42),
               extractedAt: now,
             ),
           );
 
-      await (db.delete(db.extractedDeclarations)
-            ..where((t) => t.inspectionId.equals(inspectionId)))
-          .go();
+      await (db.delete(
+        db.extractedDeclarations,
+      )..where((t) => t.inspectionId.equals(inspectionId))).go();
 
       for (final f in fields) {
-        await db.into(db.extractedDeclarations).insert(
+        await db
+            .into(db.extractedDeclarations)
+            .insert(
               ExtractedDeclarationsCompanion.insert(
                 id: _uuid.v4(),
                 inspectionId: inspectionId,
@@ -391,7 +497,9 @@ class OcrRepository {
     required OcrRecognitionResult result,
   }) async {
     final extractionId = _uuid.v4();
-    await db.into(db.ocrExtractions).insert(
+    await db
+        .into(db.ocrExtractions)
+        .insert(
           OcrExtractionsCompanion.insert(
             id: extractionId,
             inspectionImageId: inspectionImageId,
@@ -412,14 +520,17 @@ class OcrRepository {
   }) async {
     final now = DateTime.now().toUtc();
     await db.transaction(() async {
-      await (db.delete(db.extractedDeclarations)
-            ..where((t) => t.inspectionId.equals(inspectionId)))
-          .go();
+      await (db.delete(
+        db.extractedDeclarations,
+      )..where((t) => t.inspectionId.equals(inspectionId))).go();
 
       for (final c in candidates) {
-        final extId =
-            c.sourceImageId != null ? extractionIdByImageId[c.sourceImageId!] : null;
-        await db.into(db.extractedDeclarations).insert(
+        final extId = c.sourceImageId != null
+            ? extractionIdByImageId[c.sourceImageId!]
+            : null;
+        await db
+            .into(db.extractedDeclarations)
+            .insert(
               ExtractedDeclarationsCompanion.insert(
                 id: _uuid.v4(),
                 inspectionId: inspectionId,
@@ -447,9 +558,9 @@ class OcrRepository {
     required String originTier, // USER_CORRECTION | INSPECTOR_CONFIRMED
     String? extractionStatus,
   }) async {
-    await (db.update(db.extractedDeclarations)
-          ..where((t) => t.id.equals(declarationId)))
-        .write(
+    await (db.update(
+      db.extractedDeclarations,
+    )..where((t) => t.id.equals(declarationId))).write(
       ExtractedDeclarationsCompanion(
         correctedValue: Value(correctedValue),
         originTier: Value(originTier),
@@ -474,9 +585,9 @@ class OcrRepository {
   Future<List<ExtractedDeclaration>> getDeclarationsForInspection(
     String inspectionId,
   ) {
-    return (db.select(db.extractedDeclarations)
-          ..where((t) => t.inspectionId.equals(inspectionId)))
-        .get();
+    return (db.select(
+      db.extractedDeclarations,
+    )..where((t) => t.inspectionId.equals(inspectionId))).get();
   }
 }
 
@@ -487,9 +598,9 @@ class ProductRepository {
   Future<List<Product>> listProducts() => db.select(db.products).get();
 
   Future<Product?> findByGtin(String gtin) {
-    return (db.select(db.products)
-          ..where((t) => t.gtinBarcode.equals(gtin)))
-        .getSingleOrNull();
+    return (db.select(
+      db.products,
+    )..where((t) => t.gtinBarcode.equals(gtin))).getSingleOrNull();
   }
 
   Future<List<Package>> listPackages() => db.select(db.packages).get();
@@ -515,7 +626,9 @@ class ComplaintRepository {
         'CMP-${now.year}-${(4100 + (now.millisecondsSinceEpoch % 5800))}';
 
     await db.transaction(() async {
-      await db.into(db.complaints).insert(
+      await db
+          .into(db.complaints)
+          .insert(
             ComplaintsCompanion.insert(
               id: id,
               complaintCode: code,
@@ -534,7 +647,9 @@ class ComplaintRepository {
             ),
           );
 
-      await db.into(db.complaintStatusHistory).insert(
+      await db
+          .into(db.complaintStatusHistory)
+          .insert(
             ComplaintStatusHistoryCompanion.insert(
               id: _uuid.v4(),
               complaintId: id,
@@ -557,12 +672,13 @@ class ComplaintRepository {
   }) async {
     final now = DateTime.now().toUtc();
     await db.transaction(() async {
-      final existing = await (db.select(db.complaints)
-            ..where((t) => t.id.equals(complaintId)))
-          .getSingle();
+      final existing = await (db.select(
+        db.complaints,
+      )..where((t) => t.id.equals(complaintId))).getSingle();
 
-      await (db.update(db.complaints)..where((t) => t.id.equals(complaintId)))
-          .write(
+      await (db.update(
+        db.complaints,
+      )..where((t) => t.id.equals(complaintId))).write(
         ComplaintsCompanion(
           currentStatus: Value(newStatus),
           assignedInspectorId: assignedInspectorId != null
@@ -572,7 +688,9 @@ class ComplaintRepository {
         ),
       );
 
-      await db.into(db.complaintStatusHistory).insert(
+      await db
+          .into(db.complaintStatusHistory)
+          .insert(
             ComplaintStatusHistoryCompanion.insert(
               id: _uuid.v4(),
               complaintId: complaintId,
@@ -587,9 +705,9 @@ class ComplaintRepository {
   }
 
   Future<List<Complaint>> listComplaints() {
-    return (db.select(db.complaints)
-          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
-        .get();
+    return (db.select(
+      db.complaints,
+    )..orderBy([(t) => OrderingTerm.desc(t.createdAt)])).get();
   }
 }
 
@@ -597,10 +715,69 @@ class LegalRuleRepository {
   LegalRuleRepository(this.db);
   final AppDatabase db;
 
+  Future<void> ensureVerifiedCatalogSeeded() async {
+    final now = DateTime.now().toUtc();
+    await db.transaction(() async {
+      final seenSources = <String>{};
+      for (final rv in VerifiedRuleCatalog.allRules) {
+        final srcId = rv.definition.sourceId;
+        if (seenSources.add(srcId)) {
+          await db
+              .into(db.legalRuleSources)
+              .insertOnConflictUpdate(
+                LegalRuleSourcesCompanion.insert(
+                  id: srcId,
+                  sourceTitle: rv.definition.sourceReference,
+                  authority:
+                      'Department of Consumer Affairs / Gazette of India',
+                  gazetteNotificationNo: Value(rv.definition.clauseReference),
+                  officialUrl: 'https://consumeraffairs.gov.in/organisation-and-units/division/legal-metrology/legal-metrology-act-and-rules',
+                  publishedDate: Value(rv.effectiveFrom),
+                  retrievedAt: now,
+                ),
+              );
+        }
+        await db
+            .into(db.legalRules)
+            .insertOnConflictUpdate(
+              LegalRulesCompanion.insert(
+                id: rv.definition.ruleId,
+                ruleCode: rv.definition.ruleCode,
+                actOrRuleName: rv.definition.actOrRuleName,
+                clauseReference: rv.definition.clauseReference,
+                requiredDeclarationField:
+                    rv.definition.requiredDeclarationField,
+                createdAt: now,
+              ),
+            );
+        await db
+            .into(db.legalRuleVersions)
+            .insertOnConflictUpdate(
+              LegalRuleVersionsCompanion.insert(
+                id: rv.versionId,
+                legalRuleId: rv.definition.ruleId,
+                sourceId: Value(srcId),
+                versionTag: rv.versionTag,
+                requirementText: rv.requirementText,
+                exemptionsJson: Value(
+                  jsonEncode({'description': rv.exemptionsDescription}),
+                ),
+                effectiveFrom: rv.effectiveFrom,
+                effectiveTo: Value(rv.effectiveTo),
+                verificationStatus: rv.verificationStatus.code,
+                approvalStatus: Value(rv.approvalStatus.code),
+                sha256Hash: rv.sha256Hash,
+                createdAt: now,
+              ),
+            );
+      }
+    });
+  }
+
   Future<List<LegalRuleVersion>> listRuleVersions() {
-    return (db.select(db.legalRuleVersions)
-          ..orderBy([(t) => OrderingTerm.desc(t.effectiveFrom)]))
-        .get();
+    return (db.select(
+      db.legalRuleVersions,
+    )..orderBy([(t) => OrderingTerm.desc(t.effectiveFrom)])).get();
   }
 }
 
@@ -617,7 +794,9 @@ class SellerCheckRepository {
     required List<Map<String, dynamic>> findings,
   }) async {
     final id = _uuid.v4();
-    await db.into(db.sellerLabelChecks).insert(
+    await db
+        .into(db.sellerLabelChecks)
+        .insert(
           SellerLabelChecksCompanion.insert(
             id: id,
             sellerId: sellerId,
@@ -634,9 +813,9 @@ class SellerCheckRepository {
   }
 
   Future<List<SellerLabelCheck>> listChecks() {
-    return (db.select(db.sellerLabelChecks)
-          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
-        .get();
+    return (db.select(
+      db.sellerLabelChecks,
+    )..orderBy([(t) => OrderingTerm.desc(t.createdAt)])).get();
   }
 }
 
@@ -651,12 +830,14 @@ class OfflineSyncRepository {
     required String entityId,
     required Map<String, dynamic> payload,
   }) async {
-    final existing = await (db.select(db.offlineSyncQueue)
-          ..where((t) => t.idempotencyKey.equals(idempotencyKey)))
-        .getSingleOrNull();
+    final existing = await (db.select(
+      db.offlineSyncQueue,
+    )..where((t) => t.idempotencyKey.equals(idempotencyKey))).getSingleOrNull();
     if (existing != null) return false;
 
-    await db.into(db.offlineSyncQueue).insert(
+    await db
+        .into(db.offlineSyncQueue)
+        .insert(
           OfflineSyncQueueCompanion.insert(
             id: _uuid.v4(),
             idempotencyKey: idempotencyKey,
@@ -672,9 +853,9 @@ class OfflineSyncRepository {
   }
 
   Future<List<OfflineSyncQueueData>> listQueue() {
-    return (db.select(db.offlineSyncQueue)
-          ..orderBy([(t) => OrderingTerm.desc(t.localCreatedAt)]))
-        .get();
+    return (db.select(
+      db.offlineSyncQueue,
+    )..orderBy([(t) => OrderingTerm.desc(t.localCreatedAt)])).get();
   }
 }
 
@@ -695,7 +876,9 @@ class ReportRepository {
     );
     final id = _uuid.v4();
     final now = DateTime.now().toUtc();
-    await db.into(db.reportRecords).insert(
+    await db
+        .into(db.reportRecords)
+        .insert(
           ReportRecordsCompanion.insert(
             id: id,
             inspectionId: inspectionId,
@@ -705,8 +888,9 @@ class ReportRepository {
             generatedAt: now,
           ),
         );
-    return (db.select(db.reportRecords)..where((t) => t.id.equals(id)))
-        .getSingle();
+    return (db.select(
+      db.reportRecords,
+    )..where((t) => t.id.equals(id))).getSingle();
   }
 
   Future<ReportRecord> generatePdfReport({
@@ -716,49 +900,54 @@ class ReportRepository {
     String reportStatus = 'FINALIZED',
     String appVersion = '1.0.0+1',
   }) async {
-    final inspection = await (db.select(db.inspections)
-          ..where((t) => t.id.equals(inspectionId)))
-        .getSingleOrNull();
+    final inspection = await (db.select(
+      db.inspections,
+    )..where((t) => t.id.equals(inspectionId))).getSingleOrNull();
     if (inspection == null) {
       throw StateError('Inspection "$inspectionId" not found.');
     }
 
-    final user = await (db.select(db.users)
-          ..where((t) => t.id.equals(inspection.inspectorId)))
-        .getSingleOrNull();
-    final snapshot = await (db.select(db.inspectionSnapshots)
-          ..where((t) => t.inspectionId.equals(inspectionId)))
-        .getSingleOrNull();
-    final images = await (db.select(db.inspectionImages)
-          ..where((t) => t.inspectionId.equals(inspectionId))
-          ..orderBy([(t) => OrderingTerm.asc(t.capturedAt)]))
-        .get();
-    final declarations = await (db.select(db.extractedDeclarations)
-          ..where((t) => t.inspectionId.equals(inspectionId)))
-        .get();
-    final validations = await (db.select(db.validationResults)
-          ..where((t) => t.inspectionId.equals(inspectionId)))
-        .get();
+    final user = await (db.select(
+      db.users,
+    )..where((t) => t.id.equals(inspection.inspectorId))).getSingleOrNull();
+    final snapshot = await (db.select(
+      db.inspectionSnapshots,
+    )..where((t) => t.inspectionId.equals(inspectionId))).getSingleOrNull();
+    final images =
+        await (db.select(db.inspectionImages)
+              ..where((t) => t.inspectionId.equals(inspectionId))
+              ..orderBy([(t) => OrderingTerm.asc(t.capturedAt)]))
+            .get();
+    final declarations = await (db.select(
+      db.extractedDeclarations,
+    )..where((t) => t.inspectionId.equals(inspectionId))).get();
+    final validations = await (db.select(
+      db.validationResults,
+    )..where((t) => t.inspectionId.equals(inspectionId))).get();
     final ruleVersions = await db.select(db.legalRuleVersions).get();
     final rules = await db.select(db.legalRules).get();
-    final reviews = await (db.select(db.inspectorReviews)
-          ..where((t) => t.inspectionId.equals(inspectionId))
-          ..orderBy([(t) => OrderingTerm.asc(t.reviewedAt)]))
-        .get();
-    final weights = await (db.select(db.weightVerifications)
-          ..where((t) => t.inspectionId.equals(inspectionId))
-          ..orderBy([(t) => OrderingTerm.asc(t.measuredAt)]))
-        .get();
-    final auditLogs = await (db.select(db.auditLogs)
-          ..where((t) => t.entityId.equals(inspectionId))
-          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
-        .get();
+    final reviews =
+        await (db.select(db.inspectorReviews)
+              ..where((t) => t.inspectionId.equals(inspectionId))
+              ..orderBy([(t) => OrderingTerm.asc(t.reviewedAt)]))
+            .get();
+    final weights =
+        await (db.select(db.weightVerifications)
+              ..where((t) => t.inspectionId.equals(inspectionId))
+              ..orderBy([(t) => OrderingTerm.asc(t.measuredAt)]))
+            .get();
+    final auditLogs =
+        await (db.select(db.auditLogs)
+              ..where((t) => t.entityId.equals(inspectionId))
+              ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
+            .get();
 
     String? locationText;
     if (inspection.sourceComplaintId != null) {
-      final complaint = await (db.select(db.complaints)
-            ..where((t) => t.id.equals(inspection.sourceComplaintId!)))
-          .getSingleOrNull();
+      final complaint =
+          await (db.select(db.complaints)
+                ..where((t) => t.id.equals(inspection.sourceComplaintId!)))
+              .getSingleOrNull();
       locationText = complaint?.storeLocation;
     }
 
@@ -767,11 +956,30 @@ class ReportRepository {
     final valEntries = validations.map((v) {
       final rv = rvById[v.legalRuleVersionId];
       final rule = rv != null ? ruleById[rv.legalRuleId] : null;
+      String? evSummary;
+      if (v.evidenceRefsJson != null && v.evidenceRefsJson!.isNotEmpty) {
+        try {
+          final list = jsonDecode(v.evidenceRefsJson!) as List<dynamic>;
+          evSummary = list
+              .map((e) {
+                final m = e as Map<String, dynamic>;
+                final orig = (m['extracted'] ?? '').toString();
+                final corr = (m['corrected'] ?? '').toString();
+                return '${m['fieldKey']}: ${corr.isNotEmpty ? '$corr (orig: $orig)' : orig}';
+              })
+              .join('; ');
+        } catch (_) {
+          evSummary = null;
+        }
+      }
       return ReportValidationEntry(
         result: v,
         ruleCode: rule?.ruleCode,
+        clauseReference: rule?.clauseReference,
         versionTag: rv?.versionTag,
         verificationStatus: rv?.verificationStatus,
+        approvalStatus: rv?.approvalStatus,
+        evidenceSummary: evSummary,
       );
     }).toList();
 
@@ -792,11 +1000,7 @@ class ReportRepository {
         available = false;
       }
       evidenceList.add(
-        ReportImageEvidence(
-          image: img,
-          bytes: bytes,
-          fileAvailable: available,
-        ),
+        ReportImageEvidence(image: img, bytes: bytes, fileAvailable: available),
       );
     }
 
@@ -829,7 +1033,9 @@ class ReportRepository {
     );
 
     await db.transaction(() async {
-      await db.into(db.reportRecords).insert(
+      await db
+          .into(db.reportRecords)
+          .insert(
             ReportRecordsCompanion.insert(
               id: reportId,
               inspectionId: inspectionId,
@@ -843,7 +1049,9 @@ class ReportRepository {
               generatedAt: now,
             ),
           );
-      await db.into(db.auditLogs).insert(
+      await db
+          .into(db.auditLogs)
+          .insert(
             AuditLogsCompanion.insert(
               id: _uuid.v4(),
               actorId: generatedBy,
@@ -864,8 +1072,9 @@ class ReportRepository {
           );
     });
 
-    return (db.select(db.reportRecords)..where((t) => t.id.equals(reportId)))
-        .getSingle();
+    return (db.select(
+      db.reportRecords,
+    )..where((t) => t.id.equals(reportId))).getSingle();
   }
 
   Future<List<ReportRecord>> listReportsForInspection(String inspectionId) {
@@ -876,22 +1085,22 @@ class ReportRepository {
   }
 
   Future<({bool exists, bool validPdfHeader, bool hashMatches})>
-      verifyReportFile(ReportRecord record) async {
+  verifyReportFile(ReportRecord record) async {
     try {
       final file = await storage.resolveRelativePath(record.localPdfPath);
       if (!await file.exists()) {
         return (exists: false, validPdfHeader: false, hashMatches: false);
       }
       final bytes = await file.readAsBytes();
-      final isPdf = bytes.length >= 5 &&
+      final isPdf =
+          bytes.length >= 5 &&
           bytes[0] == 0x25 && // %
           bytes[1] == 0x50 && // P
           bytes[2] == 0x44 && // D
           bytes[3] == 0x46 && // F
           bytes[4] == 0x2D; // -
       final actualHash = sha256.convert(bytes).toString();
-      final hashOk =
-          record.pdfSha256 == null || record.pdfSha256 == actualHash;
+      final hashOk = record.pdfSha256 == null || record.pdfSha256 == actualHash;
       return (exists: true, validPdfHeader: isPdf, hashMatches: hashOk);
     } catch (_) {
       return (exists: false, validPdfHeader: false, hashMatches: false);
@@ -902,16 +1111,18 @@ class ReportRepository {
     required String reportId,
     required String actorUserId,
   }) async {
-    final existing = await (db.select(db.reportRecords)
-          ..where((t) => t.id.equals(reportId)))
-        .getSingleOrNull();
+    final existing = await (db.select(
+      db.reportRecords,
+    )..where((t) => t.id.equals(reportId))).getSingleOrNull();
     if (existing == null) return;
 
     await db.transaction(() async {
-      await (db.delete(db.reportRecords)
-            ..where((t) => t.id.equals(reportId)))
-          .go();
-      await db.into(db.auditLogs).insert(
+      await (db.delete(
+        db.reportRecords,
+      )..where((t) => t.id.equals(reportId))).go();
+      await db
+          .into(db.auditLogs)
+          .insert(
             AuditLogsCompanion.insert(
               id: _uuid.v4(),
               actorId: actorUserId,
@@ -934,7 +1145,9 @@ class ReportRepository {
 }
 
 // Riverpod Providers
-final appFileStorageProvider = Provider<AppFileStorage>((ref) => AppFileStorage());
+final appFileStorageProvider = Provider<AppFileStorage>(
+  (ref) => AppFileStorage(),
+);
 
 final inspectionRepoProvider = Provider<InspectionRepository>(
   (ref) => InspectionRepository(

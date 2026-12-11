@@ -51,117 +51,129 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) async {
-          await m.createAll();
-          await _createIndexes();
-          await _seedInitialLocalDemoRecords();
-        },
-        onUpgrade: (m, from, to) async {
-          if (from < 2) {
-            // Create the 16 tables added between v1 (7 tables) and v2 (23 tables)
-            final newTables = <TableInfo<Table, dynamic>>[
-              manufacturers,
-              products,
-              packages,
-              legalRuleSources,
-              legalRules,
-              legalRuleVersions,
-              complaintStatusHistory,
-              inspectionImages,
-              ocrExtractions,
-              extractedDeclarations,
-              inspectionSnapshots,
-              validationResults,
-              violations,
-              inspectorReviews,
-              weightVerifications,
-              reportRecords,
-            ];
-            for (final table in newTables) {
-              await m.createTable(table);
-            }
-            // Add new columns introduced on existing v1 tables
-            await customStatement(
-              'ALTER TABLE users ADD COLUMN pin_hash TEXT;',
-            );
-            await customStatement(
-              'ALTER TABLE complaints ADD COLUMN assigned_inspector_id TEXT;',
-            );
-            await customStatement(
-              'ALTER TABLE complaints ADD COLUMN product_id TEXT;',
-            );
-            await customStatement(
-              'ALTER TABLE complaints ADD COLUMN geo_lat REAL;',
-            );
-            await customStatement(
-              'ALTER TABLE complaints ADD COLUMN geo_lng REAL;',
-            );
-            await customStatement(
-              'ALTER TABLE complaints ADD COLUMN evidence_image_rel_path TEXT;',
-            );
-            await customStatement(
-              'ALTER TABLE complaints ADD COLUMN updated_at TEXT NOT NULL DEFAULT "";',
-            );
-            await customStatement(
-              'ALTER TABLE inspections ADD COLUMN package_id TEXT;',
-            );
-            await customStatement(
-              'ALTER TABLE inspections ADD COLUMN source_complaint_id TEXT;',
-            );
-            await customStatement(
-              'ALTER TABLE inspections ADD COLUMN risk_score REAL;',
-            );
-            await customStatement(
-              'ALTER TABLE inspections ADD COLUMN finalized_at TEXT;',
-            );
-            await customStatement(
-              'ALTER TABLE audit_logs ADD COLUMN previous_state_json TEXT;',
-            );
-            await customStatement(
-              'ALTER TABLE audit_logs ADD COLUMN new_state_json TEXT;',
-            );
-            await _createIndexes();
-          }
-          if (from >= 2 && from < 3) {
-            await customStatement(
-              'ALTER TABLE extracted_declarations ADD COLUMN source_image_id TEXT REFERENCES inspection_images(id) ON DELETE SET NULL;',
-            );
-            await customStatement(
-              'ALTER TABLE extracted_declarations ADD COLUMN ocr_confidence REAL;',
-            );
-            await customStatement(
-              'ALTER TABLE extracted_declarations ADD COLUMN field_extraction_confidence REAL;',
-            );
-            await customStatement(
-              "ALTER TABLE extracted_declarations ADD COLUMN extraction_status TEXT NOT NULL DEFAULT 'MANUAL_REVIEW_REQUIRED';",
-            );
-            await customStatement(
-              'ALTER TABLE extracted_declarations ADD COLUMN script_code TEXT;',
-            );
-          }
-          if (from >= 2 && from < 4) {
-            await customStatement(
-              'ALTER TABLE report_records ADD COLUMN snapshot_id TEXT REFERENCES inspection_snapshots(id) ON DELETE SET NULL;',
-            );
-            await customStatement(
-              'ALTER TABLE report_records ADD COLUMN pdf_sha256 TEXT;',
-            );
-            await customStatement(
-              'ALTER TABLE report_records ADD COLUMN file_size_bytes INTEGER;',
-            );
-            await customStatement(
-              "ALTER TABLE report_records ADD COLUMN report_status TEXT NOT NULL DEFAULT 'FINALIZED';",
-            );
-          }
-        },
-        beforeOpen: (details) async {
-          await customStatement('PRAGMA foreign_keys = ON;');
-        },
-      );
+    onCreate: (m) async {
+      await m.createAll();
+      await _createIndexes();
+      await _seedInitialLocalDemoRecords();
+    },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        // Create the 16 tables added between v1 (7 tables) and v2 (23 tables)
+        final newTables = <TableInfo<Table, dynamic>>[
+          manufacturers,
+          products,
+          packages,
+          legalRuleSources,
+          legalRules,
+          legalRuleVersions,
+          complaintStatusHistory,
+          inspectionImages,
+          ocrExtractions,
+          extractedDeclarations,
+          inspectionSnapshots,
+          validationResults,
+          violations,
+          inspectorReviews,
+          weightVerifications,
+          reportRecords,
+        ];
+        for (final table in newTables) {
+          await m.createTable(table);
+        }
+        // Add new columns introduced on existing v1 tables
+        await customStatement('ALTER TABLE users ADD COLUMN pin_hash TEXT;');
+        await customStatement(
+          'ALTER TABLE complaints ADD COLUMN assigned_inspector_id TEXT;',
+        );
+        await customStatement(
+          'ALTER TABLE complaints ADD COLUMN product_id TEXT;',
+        );
+        await customStatement(
+          'ALTER TABLE complaints ADD COLUMN geo_lat REAL;',
+        );
+        await customStatement(
+          'ALTER TABLE complaints ADD COLUMN geo_lng REAL;',
+        );
+        await customStatement(
+          'ALTER TABLE complaints ADD COLUMN evidence_image_rel_path TEXT;',
+        );
+        await customStatement(
+          'ALTER TABLE complaints ADD COLUMN updated_at TEXT NOT NULL DEFAULT "";',
+        );
+        await customStatement(
+          'ALTER TABLE inspections ADD COLUMN package_id TEXT;',
+        );
+        await customStatement(
+          'ALTER TABLE inspections ADD COLUMN source_complaint_id TEXT;',
+        );
+        await customStatement(
+          'ALTER TABLE inspections ADD COLUMN risk_score REAL;',
+        );
+        await customStatement(
+          'ALTER TABLE inspections ADD COLUMN finalized_at TEXT;',
+        );
+        await customStatement(
+          'ALTER TABLE audit_logs ADD COLUMN previous_state_json TEXT;',
+        );
+        await customStatement(
+          'ALTER TABLE audit_logs ADD COLUMN new_state_json TEXT;',
+        );
+        await _createIndexes();
+      }
+      if (from >= 2 && from < 3) {
+        await customStatement(
+          'ALTER TABLE extracted_declarations ADD COLUMN source_image_id TEXT REFERENCES inspection_images(id) ON DELETE SET NULL;',
+        );
+        await customStatement(
+          'ALTER TABLE extracted_declarations ADD COLUMN ocr_confidence REAL;',
+        );
+        await customStatement(
+          'ALTER TABLE extracted_declarations ADD COLUMN field_extraction_confidence REAL;',
+        );
+        await customStatement(
+          "ALTER TABLE extracted_declarations ADD COLUMN extraction_status TEXT NOT NULL DEFAULT 'MANUAL_REVIEW_REQUIRED';",
+        );
+        await customStatement(
+          'ALTER TABLE extracted_declarations ADD COLUMN script_code TEXT;',
+        );
+      }
+      if (from >= 2 && from < 4) {
+        await customStatement(
+          'ALTER TABLE report_records ADD COLUMN snapshot_id TEXT REFERENCES inspection_snapshots(id) ON DELETE SET NULL;',
+        );
+        await customStatement(
+          'ALTER TABLE report_records ADD COLUMN pdf_sha256 TEXT;',
+        );
+        await customStatement(
+          'ALTER TABLE report_records ADD COLUMN file_size_bytes INTEGER;',
+        );
+        await customStatement(
+          "ALTER TABLE report_records ADD COLUMN report_status TEXT NOT NULL DEFAULT 'FINALIZED';",
+        );
+      }
+      if (from >= 2 && from < 5) {
+        await customStatement(
+          'ALTER TABLE validation_results ADD COLUMN reference_date TEXT;',
+        );
+        await customStatement(
+          'ALTER TABLE validation_results ADD COLUMN input_values_json TEXT;',
+        );
+        await customStatement(
+          'ALTER TABLE validation_results ADD COLUMN evidence_refs_json TEXT;',
+        );
+        await customStatement(
+          'ALTER TABLE validation_results ADD COLUMN is_reevaluation INTEGER NOT NULL DEFAULT 0;',
+        );
+      }
+    },
+    beforeOpen: (details) async {
+      await customStatement('PRAGMA foreign_keys = ON;');
+    },
+  );
 
   Future<void> _createIndexes() async {
     const indexSql = [
@@ -294,24 +306,48 @@ class AppDatabase extends _$AppDatabase {
         sourceTitle: 'LM (PC) Rules 2011 — Sample Demo Reference',
         authority: 'Department of Consumer Affairs (Demo Bundle)',
         gazetteNotificationNo: const Value('DEMO-SAMPLE-2024'),
-        officialUrl:
-            'https://consumeraffairs.nic.in/organisation-and-units/division/legal-metrology/legal-metrology-act-and-rules',
+        officialUrl: 'https://consumeraffairs.nic.in/organisation-and-units/division/legal-metrology/legal-metrology-act-and-rules',
         publishedDate: const Value('2024-04-01'),
         retrievedAt: now,
       ),
     );
 
     final demoRules = [
-      ('rule-r6-1a', 'LM-PCR-2011-R6(1)(a)', 'Rule 6(1)(a)', 'manufacturer',
-          'Name and complete postal address of manufacturer/packer/importer.'),
-      ('rule-r6-1c', 'LM-PCR-2011-R6(1)(c)', 'Rule 6(1)(c)', 'net_qty',
-          'Net quantity declared in standard SI units (g, kg, ml, L).'),
-      ('rule-r6-1e', 'LM-PCR-2011-R6(1)(e)', 'Rule 6(1)(e)', 'mrp',
-          'MRP (Inclusive of all taxes) and Month/Year of packing.'),
-      ('rule-r6-2', 'LM-PCR-2011-R6(2)', 'Rule 6(2)', 'consumer_care',
-          'Consumer care name, address, telephone number, and email.'),
-      ('rule-r26-a', 'LM-PCR-2011-R26(a)', 'Rule 26(a)', 'exemption',
-          'Small package exemption <= 10g/10ml (excludes tobacco & pan masala).'),
+      (
+        'rule-r6-1a',
+        'LM-PCR-2011-R6(1)(a)',
+        'Rule 6(1)(a)',
+        'manufacturer',
+        'Name and complete postal address of manufacturer/packer/importer.',
+      ),
+      (
+        'rule-r6-1c',
+        'LM-PCR-2011-R6(1)(c)',
+        'Rule 6(1)(c)',
+        'net_qty',
+        'Net quantity declared in standard SI units (g, kg, ml, L).',
+      ),
+      (
+        'rule-r6-1e',
+        'LM-PCR-2011-R6(1)(e)',
+        'Rule 6(1)(e)',
+        'mrp',
+        'MRP (Inclusive of all taxes) and Month/Year of packing.',
+      ),
+      (
+        'rule-r6-2',
+        'LM-PCR-2011-R6(2)',
+        'Rule 6(2)',
+        'consumer_care',
+        'Consumer care name, address, telephone number, and email.',
+      ),
+      (
+        'rule-r26-a',
+        'LM-PCR-2011-R26(a)',
+        'Rule 26(a)',
+        'exemption',
+        'Small package exemption <= 10g/10ml (excludes tobacco & pan masala).',
+      ),
     ];
 
     for (final (id, code, clause, field, reqText) in demoRules) {
@@ -335,8 +371,7 @@ class AppDatabase extends _$AppDatabase {
           effectiveFrom: '2024-04-01',
           verificationStatus: 'DEMO_ONLY',
           approvalStatus: const Value('DRAFT'),
-          sha256Hash:
-              '0000000000000000000000000000000000000000000000000000000000000000',
+          sha256Hash: '0000000000000000000000000000000000000000000000000000000000000000',
           createdAt: now,
         ),
       );
@@ -359,8 +394,7 @@ class AppDatabase extends _$AppDatabase {
         legalRuleId: 'rule-gsr-881e',
         sourceId: const Value('src-doca-demo'),
         versionTag: '2026.02-PENDING',
-        requirementText:
-            '[PENDING_VERIFICATION] G.S.R. 881(E) dated 03 Dec 2025 (effective 01 Feb 2026) — pan masala MRP & declarations.',
+        requirementText: '[PENDING_VERIFICATION] G.S.R. 881(E) dated 03 Dec 2025 (effective 01 Feb 2026) — pan masala MRP & declarations.',
         effectiveFrom: '2026-02-01',
         verificationStatus: 'PENDING_VERIFICATION',
         approvalStatus: const Value('DRAFT'),

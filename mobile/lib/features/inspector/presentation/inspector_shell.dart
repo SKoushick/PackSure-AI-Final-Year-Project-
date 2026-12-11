@@ -77,8 +77,11 @@ class _InspectorShellState extends ConsumerState<InspectorShell> {
             child: const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.offline_pin_rounded,
-                    size: 13, color: Color(0xFF99F6E4)),
+                Icon(
+                  Icons.offline_pin_rounded,
+                  size: 13,
+                  color: Color(0xFF99F6E4),
+                ),
                 SizedBox(width: 4),
                 Text(
                   'LOCAL',
@@ -132,8 +135,12 @@ class _InspectorShellState extends ConsumerState<InspectorShell> {
 
     if (_tabIndex == 0) {
       return FutureBuilder<(List<Inspection>, List<Complaint>)>(
-        future: Future.wait([inspRepo.listInspections(), cmpRepo.listComplaints()])
-            .then((vals) => (vals[0] as List<Inspection>, vals[1] as List<Complaint>)),
+        future:
+            Future.wait([inspRepo.listInspections(), cmpRepo.listComplaints()])
+                .then(
+                  (vals) =>
+                      (vals[0] as List<Inspection>, vals[1] as List<Complaint>),
+                ),
         builder: (context, snap) {
           if (snap.hasError) {
             return Center(
@@ -143,13 +150,15 @@ class _InspectorShellState extends ConsumerState<InspectorShell> {
               ),
             );
           }
-          if (snap.connectionState == ConnectionState.waiting && !snap.hasData) {
+          if (snap.connectionState == ConnectionState.waiting &&
+              !snap.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
           final inspections = snap.data?.$1 ?? [];
           final complaints = snap.data?.$2 ?? [];
-          final openComplaints =
-              complaints.where((c) => c.currentStatus != 'Resolved').length;
+          final openComplaints = complaints
+              .where((c) => c.currentStatus != 'Resolved')
+              .length;
           final violations = inspections
               .where((i) => i.overallStatus == 'CONFIRMED_VIOLATION')
               .length;
@@ -240,12 +249,16 @@ class _InspectorShellState extends ConsumerState<InspectorShell> {
     }
 
     if (_tabIndex == 1) {
-      return FutureBuilder<(List<LegalRuleVersion>, List<OfflineSyncQueueData>)>(
+      return FutureBuilder<
+        (List<LegalRuleVersion>, List<OfflineSyncQueueData>)
+      >(
         future: Future.wait([ruleRepo.listRuleVersions(), syncRepo.listQueue()])
-            .then((v) => (
-                  v[0] as List<LegalRuleVersion>,
-                  v[1] as List<OfflineSyncQueueData>
-                )),
+            .then(
+              (v) => (
+                v[0] as List<LegalRuleVersion>,
+                v[1] as List<OfflineSyncQueueData>,
+              ),
+            ),
         builder: (context, snap) {
           final rules = snap.data?.$1 ?? [];
           final queue = snap.data?.$2 ?? [];
@@ -269,7 +282,10 @@ class _InspectorShellState extends ConsumerState<InspectorShell> {
                   child: ListTile(
                     title: Text(
                       '${r.versionTag} • ${r.verificationStatus}',
-                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     subtitle: Text(
                       '${r.requirementText}\nEffective: ${r.effectiveFrom}',
@@ -282,7 +298,10 @@ class _InspectorShellState extends ConsumerState<InspectorShell> {
               const SizedBox(height: 12),
               Text(
                 'Offline Sync Queue (${queue.length} queued)',
-                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                ),
               ),
             ],
           );
@@ -295,14 +314,19 @@ class _InspectorShellState extends ConsumerState<InspectorShell> {
         future: cmpRepo.listComplaints(),
         builder: (context, snap) {
           if (snap.hasError) {
-            return Center(child: Text('Error loading local complaints: ${snap.error}'));
+            return Center(
+              child: Text('Error loading local complaints: ${snap.error}'),
+            );
           }
-          if (snap.connectionState == ConnectionState.waiting && !snap.hasData) {
+          if (snap.connectionState == ConnectionState.waiting &&
+              !snap.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
           final items = snap.data ?? [];
           if (items.isEmpty) {
-            return const Center(child: Text('No citizen complaints in SQLite.'));
+            return const Center(
+              child: Text('No citizen complaints in SQLite.'),
+            );
           }
           return ListView.separated(
             padding: const EdgeInsets.all(16),
@@ -319,19 +343,33 @@ class _InspectorShellState extends ConsumerState<InspectorShell> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(c.complaintCode,
-                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                          Text(
+                            c.complaintCode,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                            ),
+                          ),
                           Chip(
-                            label: Text(c.currentStatus,
-                                style: const TextStyle(fontSize: 10)),
+                            label: Text(
+                              c.currentStatus,
+                              style: const TextStyle(fontSize: 10),
+                            ),
                             visualDensity: VisualDensity.compact,
                           ),
                         ],
                       ),
-                      Text(c.productName,
-                          style: const TextStyle(fontWeight: FontWeight.w700)),
-                      Text('${c.storeLocation} • ${c.reason}',
-                          style: const TextStyle(fontSize: 12, color: PackSureColors.textMuted)),
+                      Text(
+                        c.productName,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        '${c.storeLocation} • ${c.reason}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: PackSureColors.textMuted,
+                        ),
+                      ),
                       const SizedBox(height: 8),
                       Row(
                         children: [
@@ -348,7 +386,9 @@ class _InspectorShellState extends ConsumerState<InspectorShell> {
                                     setState(() {});
                                   },
                             child: Text(
-                              c.currentStatus == 'Resolved' ? 'Resolved' : 'Resolve',
+                              c.currentStatus == 'Resolved'
+                                  ? 'Resolved'
+                                  : 'Resolve',
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -414,14 +454,19 @@ class _InspectorShellState extends ConsumerState<InspectorShell> {
               ),
               builder: (context, snap) {
                 if (snap.hasError) {
-                  return Center(child: Text('Error loading case history: ${snap.error}'));
+                  return Center(
+                    child: Text('Error loading case history: ${snap.error}'),
+                  );
                 }
-                if (snap.connectionState == ConnectionState.waiting && !snap.hasData) {
+                if (snap.connectionState == ConnectionState.waiting &&
+                    !snap.hasData) {
                   return const Center(child: CircularProgressIndicator());
                 }
                 final items = snap.data ?? [];
                 if (items.isEmpty) {
-                  return const Center(child: Text('No matching local inspections.'));
+                  return const Center(
+                    child: Text('No matching local inspections.'),
+                  );
                 }
                 return ListView.separated(
                   padding: const EdgeInsets.all(16),
@@ -431,15 +476,26 @@ class _InspectorShellState extends ConsumerState<InspectorShell> {
                     final item = items[i];
                     return Card(
                       child: ListTile(
-                        title: Text(item.productName,
-                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                        title: Text(
+                          item.productName,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
+                        ),
                         subtitle: Text(
-                            '${item.inspectionCode} • ${item.category} • ${item.syncState}'),
-                        trailing: Text(item.overallStatus,
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                          '${item.inspectionCode} • ${item.category} • ${item.syncState}',
+                        ),
+                        trailing: Text(
+                          item.overallStatus,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                         onTap: () async {
-                          final snapshot =
-                              await inspRepo.getSnapshotForInspection(item.id);
+                          final snapshot = await inspRepo
+                              .getSnapshotForInspection(item.id);
                           if (!context.mounted) return;
                           showDialog(
                             context: context,
@@ -513,12 +569,21 @@ class _StatCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label,
-                style: const TextStyle(fontSize: 12, color: PackSureColors.textMuted)),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12,
+                color: PackSureColors.textMuted,
+              ),
+            ),
             const SizedBox(height: 4),
             Text(
               value,
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: color),
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w800,
+                color: color,
+              ),
             ),
           ],
         ),

@@ -31,8 +31,8 @@ class LocalRoles extends Table {
 
   @override
   List<Set<Column>> get uniqueKeys => [
-        {userId, roleCode},
-      ];
+    {userId, roleCode},
+  ];
 
   @override
   Set<Column> get primaryKey => {id};
@@ -53,9 +53,11 @@ class Manufacturers extends Table {
 // 4. Products
 class Products extends Table {
   TextColumn get id => text()();
-  TextColumn get manufacturerId => text()
-      .nullable()
-      .references(Manufacturers, #id, onDelete: KeyAction.setNull)();
+  TextColumn get manufacturerId => text().nullable().references(
+    Manufacturers,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
   TextColumn get gtinBarcode => text().nullable().unique()();
   TextColumn get productName => text()();
   TextColumn get brandName => text()();
@@ -75,8 +77,7 @@ class Packages extends Table {
   RealColumn get declaredQtyValue => real()();
   TextColumn get declaredQtyUnit => text()();
   RealColumn get declaredMrp => real().nullable()();
-  TextColumn get saleChannel =>
-      text().withDefault(const Constant('RETAIL'))();
+  TextColumn get saleChannel => text().withDefault(const Constant('RETAIL'))();
   DateTimeColumn get createdAt => dateTime()();
 
   @override
@@ -115,15 +116,16 @@ class LegalRuleVersions extends Table {
   TextColumn get id => text()();
   TextColumn get legalRuleId =>
       text().references(LegalRules, #id, onDelete: KeyAction.cascade)();
-  TextColumn get sourceId => text()
-      .nullable()
-      .references(LegalRuleSources, #id, onDelete: KeyAction.setNull)();
+  TextColumn get sourceId => text().nullable().references(
+    LegalRuleSources,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
   TextColumn get versionTag => text()();
   TextColumn get requirementText => text()();
   TextColumn get applicabilityConditionsJson =>
       text().withDefault(const Constant('{}'))();
-  TextColumn get exemptionsJson =>
-      text().withDefault(const Constant('{}'))();
+  TextColumn get exemptionsJson => text().withDefault(const Constant('{}'))();
   TextColumn get effectiveFrom => text()(); // YYYY-MM-DD
   TextColumn get effectiveTo => text().nullable()();
   TextColumn get verificationStatus =>
@@ -135,8 +137,8 @@ class LegalRuleVersions extends Table {
 
   @override
   List<Set<Column>> get uniqueKeys => [
-        {legalRuleId, versionTag},
-      ];
+    {legalRuleId, versionTag},
+  ];
 
   @override
   Set<Column> get primaryKey => {id};
@@ -150,12 +152,13 @@ class Complaints extends Table {
   TextColumn get customerId =>
       text().references(Users, #id, onDelete: KeyAction.restrict)();
   @ReferenceName('assignedComplaints')
-  TextColumn get assignedInspectorId => text()
-      .nullable()
-      .references(Users, #id, onDelete: KeyAction.setNull)();
-  TextColumn get productId => text()
-      .nullable()
-      .references(Products, #id, onDelete: KeyAction.setNull)();
+  TextColumn get assignedInspectorId =>
+      text().nullable().references(Users, #id, onDelete: KeyAction.setNull)();
+  TextColumn get productId => text().nullable().references(
+    Products,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
   TextColumn get productName => text()();
   TextColumn get category => text()();
   TextColumn get storeLocation => text()();
@@ -198,21 +201,23 @@ class Inspections extends Table {
   TextColumn get inspectionCode => text().unique()();
   TextColumn get inspectorId =>
       text().references(Users, #id, onDelete: KeyAction.restrict)();
-  TextColumn get packageId => text()
-      .nullable()
-      .references(Packages, #id, onDelete: KeyAction.setNull)();
-  TextColumn get sourceComplaintId => text()
-      .nullable()
-      .references(Complaints, #id, onDelete: KeyAction.setNull)();
+  TextColumn get packageId => text().nullable().references(
+    Packages,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+  TextColumn get sourceComplaintId => text().nullable().references(
+    Complaints,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
   TextColumn get offlineClientUuid => text().unique()();
   TextColumn get productName => text()();
   TextColumn get category => text()();
   TextColumn get packageType => text()();
-  TextColumn get saleChannel =>
-      text().withDefault(const Constant('RETAIL'))();
+  TextColumn get saleChannel => text().withDefault(const Constant('RETAIL'))();
   TextColumn get referenceDate => text()();
-  TextColumn get overallStatus =>
-      text().withDefault(const Constant('DRAFT'))();
+  TextColumn get overallStatus => text().withDefault(const Constant('DRAFT'))();
   RealColumn get riskScore => real().nullable()();
   TextColumn get syncState =>
       text().withDefault(const Constant('LOCAL_ONLY'))();
@@ -231,8 +236,7 @@ class InspectionImages extends Table {
   TextColumn get panelType => text()(); // FRONT | BACK | SIDE
   TextColumn get localFilePath => text()();
   IntColumn get fileSizeBytes => integer()();
-  TextColumn get iqaStatus =>
-      text()(); // PASS | IMAGE_QUALITY_INSUFFICIENT
+  TextColumn get iqaStatus => text()(); // PASS | IMAGE_QUALITY_INSUFFICIENT
   RealColumn get blurScore => real().nullable()();
   RealColumn get glarePct => real().nullable()();
   RealColumn get luminanceMean => real().nullable()();
@@ -245,8 +249,8 @@ class InspectionImages extends Table {
 // 13. OCR Extractions
 class OcrExtractions extends Table {
   TextColumn get id => text()();
-  TextColumn get inspectionImageId => text()
-      .references(InspectionImages, #id, onDelete: KeyAction.cascade)();
+  TextColumn get inspectionImageId =>
+      text().references(InspectionImages, #id, onDelete: KeyAction.cascade)();
   TextColumn get engineName => text()();
   TextColumn get rawPayloadJson => text()();
   RealColumn get meanConfidence => real().nullable()();
@@ -262,12 +266,16 @@ class ExtractedDeclarations extends Table {
   TextColumn get id => text()();
   TextColumn get inspectionId =>
       text().references(Inspections, #id, onDelete: KeyAction.cascade)();
-  TextColumn get ocrExtractionId => text()
-      .nullable()
-      .references(OcrExtractions, #id, onDelete: KeyAction.setNull)();
-  TextColumn get sourceImageId => text()
-      .nullable()
-      .references(InspectionImages, #id, onDelete: KeyAction.setNull)();
+  TextColumn get ocrExtractionId => text().nullable().references(
+    OcrExtractions,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+  TextColumn get sourceImageId => text().nullable().references(
+    InspectionImages,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
   TextColumn get fieldKey => text()();
   TextColumn get extractedValue => text()();
   TextColumn get correctedValue => text().nullable()();
@@ -289,9 +297,11 @@ class ExtractedDeclarations extends Table {
 // 15. Inspection Snapshots
 class InspectionSnapshots extends Table {
   TextColumn get id => text()();
-  TextColumn get inspectionId => text()
-      .unique()
-      .references(Inspections, #id, onDelete: KeyAction.cascade)();
+  TextColumn get inspectionId => text().unique().references(
+    Inspections,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   TextColumn get resolvedRuleBundleVersion => text()();
   TextColumn get ruleSnapshotJson => text()();
   TextColumn get ocrSnapshotJson => text()();
@@ -307,14 +317,20 @@ class ValidationResults extends Table {
   TextColumn get id => text()();
   TextColumn get inspectionId =>
       text().references(Inspections, #id, onDelete: KeyAction.cascade)();
-  TextColumn get legalRuleVersionId => text()
-      .references(LegalRuleVersions, #id, onDelete: KeyAction.restrict)();
-  TextColumn get declarationId => text()
-      .nullable()
-      .references(ExtractedDeclarations, #id, onDelete: KeyAction.setNull)();
-  TextColumn get status =>
-      text()(); // COMPLIANT | POTENTIAL_NON_COMPLIANCE | EXEMPT | UNABLE_TO_VERIFY | MANUAL_REVIEW_REQUIRED
+  TextColumn get legalRuleVersionId =>
+      text().references(LegalRuleVersions, #id, onDelete: KeyAction.restrict)();
+  TextColumn get declarationId => text().nullable().references(
+    ExtractedDeclarations,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+  TextColumn get status => text()(); // COMPLIANT | POTENTIAL_NON_COMPLIANCE | EXEMPT | UNABLE_TO_VERIFY | MANUAL_REVIEW_REQUIRED | NOT_APPLICABLE
   TextColumn get explanation => text()();
+  TextColumn get referenceDate => text().nullable()();
+  TextColumn get inputValuesJson => text().nullable()();
+  TextColumn get evidenceRefsJson => text().nullable()();
+  BoolColumn get isReevaluation =>
+      boolean().withDefault(const Constant(false))();
   DateTimeColumn get evaluatedAt => dateTime()();
 
   @override
@@ -326,8 +342,8 @@ class Violations extends Table {
   TextColumn get id => text()();
   TextColumn get inspectionId =>
       text().references(Inspections, #id, onDelete: KeyAction.cascade)();
-  TextColumn get validationResultId => text()
-      .references(ValidationResults, #id, onDelete: KeyAction.cascade)();
+  TextColumn get validationResultId =>
+      text().references(ValidationResults, #id, onDelete: KeyAction.cascade)();
   TextColumn get ruleCode => text()();
   TextColumn get severity => text()(); // CRITICAL | MAJOR | MINOR
   BoolColumn get confirmedByInspector =>
@@ -343,9 +359,11 @@ class InspectorReviews extends Table {
   TextColumn get id => text()();
   TextColumn get inspectionId =>
       text().references(Inspections, #id, onDelete: KeyAction.cascade)();
-  TextColumn get violationId => text()
-      .nullable()
-      .references(Violations, #id, onDelete: KeyAction.setNull)();
+  TextColumn get violationId => text().nullable().references(
+    Violations,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
   TextColumn get inspectorId =>
       text().references(Users, #id, onDelete: KeyAction.restrict)();
   TextColumn get decision =>
@@ -362,9 +380,11 @@ class InspectorReviews extends Table {
 // 19. Weight Verifications
 class WeightVerifications extends Table {
   TextColumn get id => text()();
-  TextColumn get inspectionId => text()
-      .unique()
-      .references(Inspections, #id, onDelete: KeyAction.cascade)();
+  TextColumn get inspectionId => text().unique().references(
+    Inspections,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   RealColumn get declaredQtyValue => real()();
   TextColumn get declaredQtyUnit => text()();
   RealColumn get measuredWeightValue => real()();
@@ -404,8 +424,7 @@ class OfflineSyncQueue extends Table {
   TextColumn get entityType => text()();
   TextColumn get entityId => text()();
   TextColumn get payloadJson => text()();
-  TextColumn get syncStatus =>
-      text().withDefault(const Constant('PENDING'))();
+  TextColumn get syncStatus => text().withDefault(const Constant('PENDING'))();
   IntColumn get retryCount => integer().withDefault(const Constant(0))();
   TextColumn get errorMessage => text().nullable()();
   TextColumn get localCreatedAt => text()();
@@ -438,9 +457,11 @@ class ReportRecords extends Table {
   TextColumn get id => text()();
   TextColumn get inspectionId =>
       text().references(Inspections, #id, onDelete: KeyAction.cascade)();
-  TextColumn get snapshotId => text()
-      .nullable()
-      .references(InspectionSnapshots, #id, onDelete: KeyAction.setNull)();
+  TextColumn get snapshotId => text().nullable().references(
+    InspectionSnapshots,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
   TextColumn get generatedBy =>
       text().references(Users, #id, onDelete: KeyAction.restrict)();
   TextColumn get localPdfPath => text()();

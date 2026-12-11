@@ -64,8 +64,9 @@ class _OcrReviewPanelState extends ConsumerState<OcrReviewPanel> {
   @override
   Widget build(BuildContext context) {
     final activeImage = _resolveActiveImage();
-    final activeOcr =
-        activeImage != null ? widget.ocrResults[activeImage.id] : null;
+    final activeOcr = activeImage != null
+        ? widget.ocrResults[activeImage.id]
+        : null;
     final highlightedBox = _resolveHighlightedBox(activeImage?.id);
 
     return Column(
@@ -106,7 +107,10 @@ class _OcrReviewPanelState extends ConsumerState<OcrReviewPanel> {
               padding: EdgeInsets.all(14),
               child: Text(
                 'No OCR candidates extracted yet. Tap Run On-Device OCR above or enter fields manually.',
-                style: TextStyle(fontSize: 12, color: PackSureColors.textSecondary),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: PackSureColors.textSecondary,
+                ),
               ),
             ),
           )
@@ -171,7 +175,10 @@ class _OcrReviewPanelState extends ConsumerState<OcrReviewPanel> {
                   .map(
                     (m) => DropdownMenuItem(
                       value: m,
-                      child: Text(m.label, style: const TextStyle(fontSize: 13)),
+                      child: Text(
+                        m.label,
+                        style: const TextStyle(fontSize: 13),
+                      ),
                     ),
                   )
                   .toList(),
@@ -427,7 +434,10 @@ class _OcrReviewPanelState extends ConsumerState<OcrReviewPanel> {
                   if (dec.extractedValue.isNotEmpty || hasCorrection)
                     OutlinedButton(
                       onPressed: () => widget.onAccept(dec),
-                      child: const Text('Accept', style: TextStyle(fontSize: 11)),
+                      child: const Text(
+                        'Accept',
+                        style: TextStyle(fontSize: 11),
+                      ),
                     ),
                   FilledButton.tonal(
                     onPressed: () => widget.onEdit(dec),

@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
+import 'declaration_validators.dart';
 import 'legal_exemption_evaluator.dart';
 import 'legal_rule_execution_guard.dart';
 import 'legal_rule_models.dart';
-import 'local_validation_helpers.dart';
 
 class LegalRuleEvaluator {
   const LegalRuleEvaluator({
@@ -178,7 +178,7 @@ class LegalRuleEvaluator {
 
     if (!ev.isInspectorReviewed &&
         (ev.ocrConfidence == null ||
-            ev.ocrConfidence! < kLowConfidenceThreshold)) {
+            ev.ocrConfidence! < kOcrConfidenceThreshold)) {
       return _buildResult(
         ruleVersion: ruleVersion,
         input: input,
@@ -197,47 +197,47 @@ class LegalRuleEvaluator {
     final val = ev.effectiveValue;
     final effectiveConf = ev.isInspectorReviewed ? 100.0 : ev.ocrConfidence;
 
-    final DeclarationValidationResult fieldResult;
+    final FieldValidationOutcome fieldResult;
     switch (ruleId) {
       case 'LM-R6-1A':
-        fieldResult = validateManufacturer(val, confidence: effectiveConf);
+        fieldResult = checkManufacturerField(val, confidence: effectiveConf);
         break;
       case 'LM-R6-1B':
       case 'LM-R6-10':
         fieldResult = val.isEmpty
-            ? const DeclarationValidationResult(
+            ? const FieldValidationOutcome(
                 status: 'POTENTIAL_NON_COMPLIANCE',
                 reason: 'Required declaration text is empty.',
               )
-            : const DeclarationValidationResult(
+            : const FieldValidationOutcome(
                 status: 'COMPLIANT',
                 reason: 'Non-empty declaration verified.',
               );
         break;
       case 'LM-R6-1C':
-        fieldResult = validateNetQuantity(val, confidence: effectiveConf);
+        fieldResult = checkNetQuantityField(val, confidence: effectiveConf);
         break;
       case 'LM-R6-1D':
         fieldResult =
             RegExp(r'(0[1-9]|1[0-2])[/\-]20\d{2}|[A-Za-z]{3,9}\s+20\d{2}')
                 .hasMatch(val)
-            ? const DeclarationValidationResult(
+            ? const FieldValidationOutcome(
                 status: 'COMPLIANT',
                 reason: 'Month and year of manufacture/packing detected.',
               )
-            : const DeclarationValidationResult(
+            : const FieldValidationOutcome(
                 status: 'POTENTIAL_NON_COMPLIANCE',
                 reason: 'Month/year (MM/YYYY or Month Year) of manufacture/packing missing or invalid.',
               );
         break;
       case 'LM-R6-1E':
-        fieldResult = validateMrpAndDate(val, confidence: effectiveConf);
+        fieldResult = checkMrpAndDateField(val, confidence: effectiveConf);
         break;
       case 'LM-R6-2':
-        fieldResult = validateConsumerCare(val, confidence: effectiveConf);
+        fieldResult = checkConsumerCareField(val, confidence: effectiveConf);
         break;
       default:
-        fieldResult = const DeclarationValidationResult(
+        fieldResult = const FieldValidationOutcome(
           status: 'MANUAL_REVIEW_REQUIRED',
           reason: 'Requires manual inspector review.',
         );
