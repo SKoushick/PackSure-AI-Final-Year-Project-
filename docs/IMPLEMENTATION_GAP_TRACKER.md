@@ -5,7 +5,7 @@
 
 | Module | Existing Status | Required Status | Gap | Priority | Responsible Member |
 |---|---|---|---|---|---|
-| Mobile Design System & 3-Role UI Shell (React Ref -> Flutter) | UI prototype only | Completed and verified | React prototype preserved as reference; Flutter + Material 3 + Riverpod + GoRouter UI to be built in Phase 4 (Flutter SDK needed on PATH) | P0 | Member 1 |
+| Mobile Design System & 3-Role UI Shell (React Ref -> Flutter) | Partially implemented | Completed and verified | Phase 4A Flutter + Material 3 + Riverpod + GoRouter + Drift SQLite scaffold & 3-role shells built (`app-debug.apk`); Phase 4B feature screen migration pending | P0 | Member 1 |
 | Auth & Local Access / Optional Cloud RBAC | Simulated | Completed and verified | Implement local PIN/biometrics + `flutter_secure_storage` + `local_roles` (SQLite) & optional FastAPI JWT RBAC | P0 | Member 1 & Member 4 |
 | Multi-Panel Camera Capture | Simulated | Completed and verified | Implement Flutter `camera` plugin Front/Back/Side capture to app-private storage | P0 | Member 1 |
 | Smart Camera Image Quality Gate (OpenCV) | Simulated | Completed and verified | Integrate on-device OpenCV IQA (blur, glare, brightness, missing-panel check) | P0 | Member 2 & Member 1 |
