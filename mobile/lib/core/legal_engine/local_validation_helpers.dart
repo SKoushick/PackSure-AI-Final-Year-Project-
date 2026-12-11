@@ -45,7 +45,8 @@ DeclarationValidationResult validateNetQuantity(
   }
 
   final primary = trimmed.split('(').first.trim();
-  final match = RegExp(r'^(-?\d+(?:\.\d+)?)\s*([a-zA-Z]+)$').firstMatch(primary);
+  final match = RegExp(r'^(-?\d+(?:\.\d+)?)\s*([a-zA-Z]+)$')
+      .firstMatch(primary);
   if (match == null) {
     return DeclarationValidationResult(
       status: 'POTENTIAL_NON_COMPLIANCE',
@@ -74,7 +75,8 @@ DeclarationValidationResult validateNetQuantity(
 
   return DeclarationValidationResult(
     status: 'COMPLIANT',
-    reason: 'Valid positive quantity ($numeric $unit) in standard SI unit (Demo Check).',
+    reason:
+        'Valid positive quantity ($numeric $unit) in standard SI unit (Demo Check).',
   );
 }
 
@@ -101,8 +103,7 @@ DeclarationValidationResult validateManufacturer(
   if (trimmed.length < 10 || !RegExp(r'[a-zA-Z]{3,}').hasMatch(trimmed)) {
     return const DeclarationValidationResult(
       status: 'POTENTIAL_NON_COMPLIANCE',
-      reason:
-          'Manufacturer declaration appears incomplete; full legal name and postal address required.',
+      reason: 'Manufacturer declaration appears incomplete; full legal name and postal address required.',
     );
   }
 
@@ -132,8 +133,8 @@ DeclarationValidationResult validateConsumerCare(
     );
   }
 
-  final hasPhone =
-      RegExp(r'\d{7,}').hasMatch(trimmed.replaceAll(RegExp(r'[-\s]'), ''));
+  final hasPhone = RegExp(r'\d{7,}')
+      .hasMatch(trimmed.replaceAll(RegExp(r'[-\s]'), ''));
   final hasEmail = trimmed.contains('@');
   if (!hasPhone && !hasEmail) {
     return const DeclarationValidationResult(
@@ -168,9 +169,11 @@ DeclarationValidationResult validateMrpAndDate(
     );
   }
 
-  final priceMatch = RegExp(r'(?:₹|rs\.?|inr)\s*(-?\d+(?:\.\d+)?)',
-              caseSensitive: false)
-          .firstMatch(trimmed) ??
+  final priceMatch =
+      RegExp(
+        r'(?:₹|rs\.?|inr)\s*(-?\d+(?:\.\d+)?)',
+        caseSensitive: false,
+      ).firstMatch(trimmed) ??
       RegExp(r'^(-?\d+(?:\.\d+)?)$').firstMatch(trimmed);
 
   if (priceMatch == null) {
@@ -188,13 +191,13 @@ DeclarationValidationResult validateMrpAndDate(
     );
   }
 
-  final hasDate = RegExp(r'\b(0?[1-9]|1[0-2])\/\d{4}\b').hasMatch(trimmed) ||
+  final hasDate =
+      RegExp(r'\b(0?[1-9]|1[0-2])\/\d{4}\b').hasMatch(trimmed) ||
       RegExp(r'\bpkd\b', caseSensitive: false).hasMatch(trimmed);
   if (!hasDate) {
     return const DeclarationValidationResult(
       status: 'MANUAL_REVIEW_REQUIRED',
-      reason:
-          'Positive MRP detected, but month/year of packing (MM/YYYY) was not found.',
+      reason: 'Positive MRP detected, but month/year of packing (MM/YYYY) was not found.',
     );
   }
 
@@ -214,8 +217,7 @@ DeclarationValidationResult evaluateDeclarationField(
   if (originTier == 'INSPECTOR_UNREADABLE') {
     return const DeclarationValidationResult(
       status: 'UNABLE_TO_VERIFY',
-      reason:
-          'Inspector marked declaration unreadable. Cannot verify compliance or violation without a clearer image.',
+      reason: 'Inspector marked declaration unreadable. Cannot verify compliance or violation without a clearer image.',
     );
   }
   if ((originTier == null || originTier == 'AI_SUGGESTION') &&
@@ -263,10 +265,9 @@ DeclarationValidationResult evaluateRule26Exemption({
       reason: 'Declared quantity is invalid or missing; cannot evaluate Rule 26(a).',
     );
   }
-  final normalized =
-      (qtyUnit == 'kg' || qtyUnit == 'L' || qtyUnit == 'l')
-          ? qtyValue * 1000
-          : qtyValue;
+  final normalized = (qtyUnit == 'kg' || qtyUnit == 'L' || qtyUnit == 'l')
+      ? qtyValue * 1000
+      : qtyValue;
 
   if (normalized > 10) {
     return DeclarationValidationResult(
