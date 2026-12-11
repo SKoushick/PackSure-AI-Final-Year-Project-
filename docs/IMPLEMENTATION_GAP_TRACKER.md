@@ -7,8 +7,8 @@
 |---|---|---|---|---|---|
 | Mobile Design System & 3-Role UI Shell (React Ref -> Flutter) | Partially implemented | Completed and verified | Phase 4C stabilized (`6/6` tests, `0` analyzer/Drift warnings, `app-debug.apk` built); physical Android USB device testing pending user phone connection | P0 | Member 1 |
 | Auth & Local Access / Optional Cloud RBAC | Simulated | Completed and verified | Implement local PIN/biometrics + `flutter_secure_storage` + `local_roles` (SQLite) & optional FastAPI JWT RBAC | P0 | Member 1 & Member 4 |
-| Multi-Panel Camera Capture | Simulated | Completed and verified | Implement Flutter `camera` plugin Front/Back/Side capture to app-private storage | P0 | Member 1 |
-| Smart Camera Image Quality Gate (OpenCV) | Simulated | Completed and verified | Integrate on-device OpenCV IQA (blur, glare, brightness, missing-panel check) | P0 | Member 2 & Member 1 |
+| Multi-Panel Camera Capture | Partially implemented | Completed and verified | Real `camera` + `permission_handler` Front/Back/Side capture to app-private storage + `deletePanelImage()` + `16/16` automated tests + `app-debug.apk` built; physical USB phone sensor test pending | P0 | Member 1 |
+| Smart Camera Image Quality Gate (OpenCV) | Partially implemented | Completed and verified | Pure-Dart `package:image` pixel-level IQA (Laplacian blur variance, luminance, glare %, resolution, orientation) + Step 3 override guard; physical lighting validation pending; OpenCV FFI optional later | P0 | Member 2 & Member 1 |
 | Real On-Device OCR & Field Parser | Simulated | Completed and verified | Integrate Google ML Kit Text Recognition abstraction + Dart/Python field parser | P0 | Member 2 & Member 1 |
 | Dataset Collection & Ground-Truth Annotation | Partially implemented | Completed and verified | Collection protocol, JSON schema & eval plan defined; physical SKU image capture (`160–240` SKUs) still pending | P0 | Member 2 & All |
 | Legal Compliance Matrix (Gazette-Verified) | Partially implemented | Completed and verified | Core LM Act 2009 & 2017–2023 G.S.R. amendments verified; Rule 19 MPE table & 2026 `6(10k)` G.S.R. `PENDING_VERIFICATION` | P0 | Member 3 |

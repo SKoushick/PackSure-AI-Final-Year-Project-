@@ -1,4 +1,5 @@
-import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +8,8 @@ import '../../../core/database/app_database.dart';
 import '../../../core/legal_engine/local_validation_helpers.dart';
 import '../../../core/repositories/packsure_repositories.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../camera/presentation/package_camera_screen.dart';
+import '../../image_quality/domain/image_quality_service.dart';
 
 class InspectionFlowScreen extends ConsumerStatefulWidget {
   const InspectionFlowScreen({
@@ -39,12 +42,12 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
   String _packageType = 'Pre-packed Retail Pouch';
   String _saleChannel = 'RETAIL';
 
-  // Step 2-3: Simulated camera & IQA state
-  bool _frontCaptured = true;
-  bool _backCaptured = true;
-  bool _sideCaptured = true;
-  bool _sideBlurry = true;
-  bool _glareDetected = false;
+  // Step 2-3: Real camera capture & pixel-level IQA state
+  List<InspectionImage> _panelImages = [];
+  final Map<String, ImageQualityReport> _qualityReports = {};
+  bool _isCapturing = false;
+  bool _qualityOverrideConfirmed = false;
+  final _qualityOverrideCtrl = TextEditingController();
 
   // Step 4-5: Extracted declarations (Demo/Simulated OCR interface)
   List<ExtractedDeclaration> _declarations = [];
@@ -88,6 +91,7 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
     _rationaleCtrl.dispose();
     _weightCtrl.dispose();
     _scaleCtrl.dispose();
+    _qualityOverrideCtrl.dispose();
     super.dispose();
   }
 
@@ -113,46 +117,147 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
     _toast('Inspection draft saved locally in SQLite');
   }
 
-  Future<void> _saveCapturedPanels() async {
-    if (!_frontCaptured || !_backCaptured) {
+  InspectionImage? _imageForPanel(String panelType) {
+    for (final img in _panelImages) {
+      if (img.panelType == panelType) return img;
+    }
+    return null;
+  }
+
+  bool get _hasFrontAndBack =>
+      _imageForPanel('FRONT') != null && _imageForPanel('BACK') != null;
+
+  bool get _anyUnusableQuality => _panelImages.any(
+        (img) =>
+            img.iqaStatus == 'IMAGE_QUALITY_INSUFFICIENT' ||
+            img.iqaStatus == 'UNABLE_TO_ASSESS',
+      );
+
+  bool get _hasLowQualityBackOrSide => _panelImages.any(
+        (img) =>
+            (img.panelType == 'BACK' || img.panelType == 'SIDE') &&
+            img.iqaStatus != 'PASS',
+      );
+
+  Future<void> _capturePanel(String panelType) async {
+    if (_isCapturing || _inspectionId == null) return;
+    setState(() => _isCapturing = true);
+    try {
+      final result = await Navigator.of(context).push<CapturedPanelResult>(
+        MaterialPageRoute(
+          builder: (_) => PackageCameraScreen(panelType: panelType),
+        ),
+      );
+      if (result == null || !mounted) return;
+
+      final repo = ref.read(inspectionRepoProvider);
+      final existing = _imageForPanel(panelType);
+      if (existing != null) {
+        await repo.deletePanelImage(
+          imageId: existing.id,
+          inspectorId: 'demo-inspector-1',
+        );
+      }
+
+      final newId = await repo.savePanelImage(
+        inspectionId: _inspectionId!,
+        panelType: panelType,
+        imageBytes: result.bytes,
+        iqaStatus: result.qualityReport.verdict.dbStatus,
+        blurScore: result.qualityReport.blurVariance,
+        glarePct: result.qualityReport.glarePercent,
+        luminanceMean: result.qualityReport.meanLuminance,
+      );
+      final reloaded = await repo.getPanelImagesForInspection(_inspectionId!);
+      if (!mounted) return;
+      setState(() {
+        _panelImages = reloaded;
+        _qualityReports[panelType] = result.qualityReport;
+        if (panelType == 'BACK') {
+          _backImageId = newId;
+        }
+        _qualityOverrideConfirmed = false;
+      });
+      _toast('$panelType panel saved (${result.qualityReport.verdict.label})');
+    } finally {
+      if (mounted) {
+        setState(() => _isCapturing = false);
+      }
+    }
+  }
+
+  Future<void> _deletePanel(InspectionImage img) async {
+    if (_inspectionId == null) return;
+    final repo = ref.read(inspectionRepoProvider);
+    await repo.deletePanelImage(
+      imageId: img.id,
+      inspectorId: 'demo-inspector-1',
+    );
+    final reloaded = await repo.getPanelImagesForInspection(_inspectionId!);
+    if (!mounted) return;
+    setState(() {
+      _panelImages = reloaded;
+      _qualityReports.remove(img.panelType);
+      _backImageId = _imageForPanel('BACK')?.id;
+      _qualityOverrideConfirmed = false;
+    });
+    _toast('${img.panelType} panel deleted');
+  }
+
+  Future<void> _proceedToQualityGate() async {
+    if (!_hasFrontAndBack) {
       _toast('Capture both Front and Back panels before continuing');
       return;
     }
-    final repo = ref.read(inspectionRepoProvider);
-    final inspId = _inspectionId!;
-    await repo.savePanelImage(
-      inspectionId: inspId,
-      panelType: 'FRONT',
-      imageBytes: utf8.encode('DEMO_FRONT_PANEL_PLACEHOLDER'),
-      iqaStatus: 'PASS',
-      blurScore: 142.0,
-      glarePct: 1.5,
-      luminanceMean: 128.0,
-    );
-    final backId = await repo.savePanelImage(
-      inspectionId: inspId,
-      panelType: 'BACK',
-      imageBytes: utf8.encode('DEMO_BACK_PANEL_PLACEHOLDER'),
-      iqaStatus: _glareDetected ? 'IMAGE_QUALITY_INSUFFICIENT' : 'PASS',
-      blurScore: 135.0,
-      glarePct: _glareDetected ? 9.2 : 1.8,
-      luminanceMean: 130.0,
-    );
-    if (_sideCaptured) {
-      await repo.savePanelImage(
-        inspectionId: inspId,
-        panelType: 'SIDE',
-        imageBytes: utf8.encode('DEMO_SIDE_PANEL_PLACEHOLDER'),
-        iqaStatus: _sideBlurry ? 'IMAGE_QUALITY_INSUFFICIENT' : 'PASS',
-        blurScore: _sideBlurry ? 48.0 : 128.0,
-        glarePct: 2.0,
-        luminanceMean: 120.0,
-      );
+    final iqaService = ref.read(imageQualityServiceProvider);
+    final storage = ref.read(appFileStorageProvider);
+    final updatedReports = Map<String, ImageQualityReport>.from(_qualityReports);
+    for (final img in _panelImages) {
+      if (!updatedReports.containsKey(img.panelType)) {
+        try {
+          final file = await storage.resolveRelativePath(img.localFilePath);
+          if (await file.exists()) {
+            final bytes = await file.readAsBytes();
+            updatedReports[img.panelType] = await iqaService.assessBytes(bytes);
+          } else {
+            updatedReports[img.panelType] =
+                await iqaService.assessBytes(Uint8List(0));
+          }
+        } catch (_) {
+          updatedReports[img.panelType] =
+              await iqaService.assessBytes(Uint8List(0));
+        }
+      }
     }
+    if (!mounted) return;
     setState(() {
-      _backImageId = backId;
+      _qualityReports
+        ..clear()
+        ..addAll(updatedReports);
+      _backImageId = _imageForPanel('BACK')?.id ?? _panelImages.first.id;
       _step = 2;
     });
+  }
+
+  Future<void> _proceedFromQualityGate() async {
+    if (_anyUnusableQuality) {
+      final reason = _qualityOverrideCtrl.text.trim();
+      if (!_qualityOverrideConfirmed || reason.length < 5) {
+        _toast(
+          'Retake unusable images or confirm override with a reason (min 5 chars).',
+        );
+        return;
+      }
+      await ref.read(inspectionRepoProvider).saveInspectorReview(
+            inspectionId: _inspectionId!,
+            inspectorId: 'demo-inspector-1',
+            decision: 'QUALITY_OVERRIDE',
+            previousStatus: 'IMAGE_QUALITY_INSUFFICIENT',
+            newStatus: 'PROCEED_WITH_OVERRIDE',
+            rationale: reason,
+          );
+    }
+    await _runSimulatedOcr();
   }
 
   Future<void> _runSimulatedOcr() async {
@@ -171,7 +276,7 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
         (
           fieldKey: 'consumer_care',
           value: '1800-202-4411 | care@harvestbite.example',
-          confidence: _sideBlurry ? 62.0 : 88.0,
+          confidence: _hasLowQualityBackOrSide ? 62.0 : 88.0,
           bbox: {'x': 4, 'y': 49, 'w': 49, 'h': 25},
         ),
         (
@@ -483,6 +588,7 @@ Snapshot SHA-256: $sha
   }
 
   Widget _buildStep2() {
+    const panels = ['FRONT', 'BACK', 'SIDE'];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -494,51 +600,136 @@ Snapshot SHA-256: $sha
             border: Border.all(color: PackSureColors.navy100),
           ),
           child: const Text(
-            'Phase 4B Camera Interface (Simulated Panel Capture): Real Camera + OpenCV IQA + ML Kit OCR will be wired in Phase 5.',
+            'Phase 5A Camera Capture: Capture Front (required), Back (required), and optional Side panels. Photos are stored in app-private storage.',
             style: TextStyle(fontSize: 12, color: PackSureColors.textSecondary),
           ),
         ),
         const SizedBox(height: 12),
-        SwitchListTile(
-          title: const Text('Front Panel Captured'),
-          value: _frontCaptured,
-          onChanged: (v) => setState(() => _frontCaptured = v),
-        ),
-        SwitchListTile(
-          title: const Text('Back Panel Captured'),
-          value: _backCaptured,
-          onChanged: (v) => setState(() => _backCaptured = v),
-        ),
-        SwitchListTile(
-          title: const Text('Side Panel Captured'),
-          value: _sideCaptured,
-          onChanged: (v) => setState(() => _sideCaptured = v),
-        ),
+        for (final panel in panels) _buildPanelCaptureCard(panel),
         const SizedBox(height: 16),
         FilledButton(
-          onPressed: _saveCapturedPanels,
-          child: const Text('Save Panels & Assess Quality'),
+          onPressed: _hasFrontAndBack ? _proceedToQualityGate : null,
+          child: const Text('Assess Image Quality'),
         ),
       ],
     );
   }
 
+  Widget _buildPanelCaptureCard(String panel) {
+    final img = _imageForPanel(panel);
+    final report = _qualityReports[panel];
+    final isRequired = panel == 'FRONT' || panel == 'BACK';
+    final statusText = img == null
+        ? (isRequired ? 'Required' : 'Optional')
+        : (report?.verdict.label ?? img.iqaStatus);
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            _buildPanelThumbnail(img),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$panel Panel',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    statusText,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: img == null
+                          ? PackSureColors.textSecondary
+                          : (img.iqaStatus == 'PASS'
+                              ? PackSureColors.success
+                              : PackSureColors.warning),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (img != null)
+              IconButton(
+                tooltip: 'Delete $panel image',
+                onPressed: () => _deletePanel(img),
+                icon: const Icon(Icons.delete_outline),
+              ),
+            FilledButton.tonal(
+              onPressed: _isCapturing ? null : () => _capturePanel(panel),
+              child: Text(img == null ? 'Capture' : 'Retake'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPanelThumbnail(InspectionImage? img) {
+    if (img == null) {
+      return Container(
+        width: 52,
+        height: 52,
+        decoration: BoxDecoration(
+          color: PackSureColors.navy50,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: const Icon(
+          Icons.photo_camera_outlined,
+          color: PackSureColors.textSecondary,
+        ),
+      );
+    }
+    return FutureBuilder<File>(
+      future: ref.read(appFileStorageProvider).resolveRelativePath(img.localFilePath),
+      builder: (context, snap) {
+        if (!snap.hasData) {
+          return const SizedBox(width: 52, height: 52);
+        }
+        final file = snap.data!;
+        if (!file.existsSync()) {
+          return Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: const Color(0xFFFDF0F0),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Icon(
+              Icons.broken_image_outlined,
+              color: PackSureColors.danger,
+            ),
+          );
+        }
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.file(
+            file,
+            width: 52,
+            height: 52,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildStep3() {
+    final unusable = _anyUnusableQuality;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SwitchListTile(
-          title: const Text('Simulate Side-Panel Blur'),
-          subtitle: const Text('Lowers consumer-care OCR confidence to 62%'),
-          value: _sideBlurry,
-          onChanged: (v) => setState(() => _sideBlurry = v),
-        ),
-        SwitchListTile(
-          title: const Text('Simulate Specular Glare'),
-          value: _glareDetected,
-          onChanged: (v) => setState(() => _glareDetected = v),
-        ),
-        if (_sideBlurry || _glareDetected)
+        for (final img in _panelImages) _buildQualityCard(img),
+        if (unusable) ...[
           Container(
             margin: const EdgeInsets.symmetric(vertical: 8),
             padding: const EdgeInsets.all(12),
@@ -548,16 +739,95 @@ Snapshot SHA-256: $sha
               border: Border.all(color: const Color(0xFFF5D99A)),
             ),
             child: const Text(
-              'Quality Guidance: Poor image quality is NOT a legal violation. Retake or proceed with UNABLE_TO_VERIFY safeguard.',
+              'Quality Gate: One or more panels failed quality checks. Poor image quality is NOT a legal violation. Retake the photo, or document an explicit override reason to proceed with UNABLE_TO_VERIFY safeguard.',
               style: TextStyle(fontSize: 12, color: Color(0xFF7C4D00)),
             ),
           ),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text(
+              'Override quality gate (inspector responsibility)',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
+            value: _qualityOverrideConfirmed,
+            onChanged: (v) =>
+                setState(() => _qualityOverrideConfirmed = v ?? false),
+          ),
+          TextField(
+            controller: _qualityOverrideCtrl,
+            maxLines: 2,
+            decoration: const InputDecoration(
+              labelText: 'Override reason (required, min 5 chars)',
+              border: OutlineInputBorder(),
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         FilledButton(
-          onPressed: _runSimulatedOcr,
-          child: const Text('Run Demo OCR Extraction'),
+          onPressed: _proceedFromQualityGate,
+          child: const Text('Continue to OCR Preparation (Demo)'),
         ),
       ],
+    );
+  }
+
+  Widget _buildQualityCard(InspectionImage img) {
+    final report = _qualityReports[img.panelType];
+    final isPass = img.iqaStatus == 'PASS';
+    final statusColor = isPass
+        ? PackSureColors.success
+        : (img.iqaStatus == 'UNABLE_TO_ASSESS'
+            ? PackSureColors.danger
+            : PackSureColors.warning);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '${img.panelType} Panel — ${report?.verdict.label ?? img.iqaStatus}',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    color: statusColor,
+                  ),
+                ),
+                TextButton(
+                  onPressed:
+                      _isCapturing ? null : () => _capturePanel(img.panelType),
+                  child: const Text('Retake'),
+                ),
+              ],
+            ),
+            if (report != null) ...[
+              Text(
+                'Resolution: ${report.width}×${report.height} (${report.orientation})',
+                style: const TextStyle(fontSize: 12),
+              ),
+              Text(
+                'Blur variance: ${report.blurVariance.toStringAsFixed(1)} • Luminance: ${report.meanLuminance.toStringAsFixed(1)} • Glare: ${report.glarePercent.toStringAsFixed(1)}%',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: PackSureColors.textSecondary,
+                ),
+              ),
+              if (report.issues.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    report.issues.join(' • '),
+                    style: TextStyle(fontSize: 12, color: statusColor),
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 

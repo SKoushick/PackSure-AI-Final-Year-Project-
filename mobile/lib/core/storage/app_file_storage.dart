@@ -64,4 +64,17 @@ class AppFileStorage {
     final root = await _rootDir();
     return File(p.join(root.path, relPath));
   }
+
+  Future<bool> deleteRelativePath(String relPath) async {
+    try {
+      final file = await resolveRelativePath(relPath);
+      if (await file.exists()) {
+        await file.delete();
+        return true;
+      }
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
 }

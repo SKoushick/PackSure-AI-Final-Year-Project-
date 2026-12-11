@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.packsure.ai.packsure_ai"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

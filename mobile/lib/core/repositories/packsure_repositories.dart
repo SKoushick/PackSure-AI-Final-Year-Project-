@@ -112,6 +112,41 @@ class InspectionRepository {
     return imgId;
   }
 
+  Future<List<InspectionImage>> getPanelImagesForInspection(String inspectionId) {
+    return (db.select(db.inspectionImages)
+          ..where((t) => t.inspectionId.equals(inspectionId))
+          ..orderBy([(t) => OrderingTerm.asc(t.capturedAt)]))
+        .get();
+  }
+
+  Future<void> deletePanelImage({
+    required String imageId,
+    required String inspectorId,
+  }) async {
+    final existing = await (db.select(db.inspectionImages)
+          ..where((t) => t.id.equals(imageId)))
+        .getSingleOrNull();
+    if (existing == null) return;
+
+    await storage.deleteRelativePath(existing.localFilePath);
+    await db.transaction(() async {
+      await (db.delete(db.inspectionImages)..where((t) => t.id.equals(imageId)))
+          .go();
+      await db.into(db.auditLogs).insert(
+            AuditLogsCompanion.insert(
+              id: _uuid.v4(),
+              actorId: inspectorId,
+              actorRole: 'INSPECTOR',
+              entityType: 'INSPECTION_IMAGE',
+              entityId: imageId,
+              action: 'DELETED_IMAGE',
+              note: Value('Removed ${existing.panelType} panel image for retake'),
+              createdAt: DateTime.now().toUtc(),
+            ),
+          );
+    });
+  }
+
   Future<void> saveValidationResults({
     required String inspectionId,
     required List<({String ruleVersionId, String? declarationId, String status, String explanation})> results,
