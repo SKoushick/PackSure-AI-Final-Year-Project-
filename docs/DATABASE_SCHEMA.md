@@ -1,16 +1,15 @@
-# PackSure AI (SIH26034) — Database Schema Design (`001_initial_schema`)
+# PackSure AI (SIH26034) — Local SQLite (Drift) & Optional PostgreSQL Schema
 
-**Database Engine:** PostgreSQL 16  
-**ORM / Migrations:** SQLAlchemy 2.0 (`backend/app/models/schema.py`) + Alembic (`backend/alembic/versions/001_initial_schema.py`) + Raw DDL (`backend/db/001_initial_schema.sql`)
+**Primary Local Database:** SQLite via Drift ORM (`mobile/db/001_initial_sqlite_schema.sql`, `mobile/db/drift_schema_design.dart`)  
+**Optional Cloud Sync Mirror:** PostgreSQL 16 (`backend/db/001_initial_schema.sql`, `backend/alembic/versions/001_initial_schema.py`)
 
 ---
 
-## 1. Entity-Relationship Diagram
+## 1. Local SQLite ER Diagram
 
 ```mermaid
 erDiagram
-  users ||--o{ user_roles : has
-  roles ||--o{ user_roles : grants
+  users ||--o{ local_roles : has
   manufacturers ||--o{ products : produces
   products ||--o{ packages : packaged_as
   users ||--o{ inspections : conducts
@@ -37,31 +36,38 @@ erDiagram
 
 ---
 
-## 2. Normalized Table Specifications (24 Tables)
+## 2. Local SQLite Table Summary (23 Tables)
 
-| # | Table | Purpose | PK | Key Foreign Keys | Key Constraints & Indexes | Retention Policy |
-|---|---|---|---|---|---|---|
-| 1 | `users` | Account identity & language pref | `id` (UUID) | — | `UNIQUE(email)`, `UNIQUE(phone)`, `CHECK(preferred_language IN ('en','hi','ta'))` | Active + soft-delete (`is_active`) |
-| 2 | `roles` | RBAC role definitions | `id` (SMALLSERIAL) | — | `UNIQUE(code)`, `CHECK(code IN ('INSPECTOR','CUSTOMER','SELLER','ADMIN'))` | Static reference |
-| 3 | `user_roles` | Many-to-many user-role map | `(user_id, role_id)` | `users.id`, `roles.id` | Composite PK prevents duplicate role grants | Audit on change |
-| 4 | `manufacturers` | Manufacturer/packer registry | `id` (UUID) | — | `legal_name`, `address_text`, `pin_code` | Retained for repeat-offender ref |
-| 5 | `products` | Commodity catalog & GTIN | `id` (UUID) | `manufacturers.id` | `UNIQUE(gtin_barcode)`, `CHECK(category IN (...))` | Retained indefinitely |
-| 6 | `packages` | SKU packaging variants | `id` (UUID) | `products.id` | `CHECK(declared_qty_value > 0)`, `CHECK(sale_channel IN ('RETAIL','ONLINE'))` | Retained indefinitely |
-| 7 | `legal_rule_sources` | Official Gazette / DoCA sources | `id` (UUID) | — | `gazette_notification_no`, `official_url`, `published_date` | Permanent legal provenance |
-| 8 | `legal_rules` | Canonical rule identifiers | `id` (UUID) | — | `UNIQUE(rule_code)`, `clause_reference`, `required_declaration_field` | Permanent |
-| 9 | `legal_rule_versions` | Temporal rule versions & JSON predicates | `id` (UUID) | `legal_rules.id`, `legal_rule_sources.id` | `UNIQUE(legal_rule_id, version_tag)`, `CHECK(effective_to >= effective_from)`, `idx_rule_versions_effective` | Immutable once `APPROVED` |
-| 10 | `complaints` | Shared Citizen complaint queue | `id` (UUID) | `users.id` (customer, inspector), `products.id` | `UNIQUE(complaint_code)`, `idx_complaints_status_priority`, `idx_complaints_customer` | Retained 5+ years (academic policy) |
-| 11 | `complaint_status_history` | Append-only complaint lifecycle log | `id` (UUID) | `complaints.id`, `users.id` | Tracks `previous_status -> new_status` | Append-only |
-| 12 | `inspections` | Core inspection header & context | `id` (UUID) | `users.id`, `packages.id`, `complaints.id` | `UNIQUE(inspection_code)`, `UNIQUE(offline_client_uuid)`, `idx_inspections_inspector_created` | Retained permanently |
-| 13 | `inspection_images` | Multi-panel images & OpenCV IQA metrics | `id` (UUID) | `inspections.id` | `CHECK(panel_type IN ('FRONT','BACK','SIDE'))`, `CHECK(iqa_status IN ('PASS','IMAGE_QUALITY_INSUFFICIENT'))` | Object storage lifecycle |
-| 14 | `ocr_extractions` | Raw PaddleOCR JSON & latency | `id` (UUID) | `inspection_images.id` | `raw_payload_json` (JSONB), `mean_confidence` | Preserved for reproducibility |
-| 15 | `extracted_declarations` | Parsed fields, bboxes & origin tier | `id` (UUID) | `inspections.id`, `ocr_extractions.id` | `CHECK(origin_tier IN ('AI_SUGGESTION','USER_CORRECTION','INSPECTOR_CONFIRMED'))` | Preserved with inspection |
-| 16 | `inspection_snapshots` | Frozen rule + OCR JSON + SHA-256 | `id` (UUID) | `inspections.id` (`UNIQUE`) | `sha256_hash CHAR(64)`, `rule_snapshot_json`, `ocr_snapshot_json` | Immutable (never updated) |
-| 17 | `validation_results` | Per-rule deterministic evaluation | `id` (UUID) | `inspections.id`, `legal_rule_versions.id`, `extracted_declarations.id` | `CHECK(status IN ('COMPLIANT','POTENTIAL_NON_COMPLIANCE','EXEMPT','UNABLE_TO_VERIFY','MANUAL_REVIEW_REQUIRED'))`, `idx_validation_results_inspection` | Immutable post-finalize |
-| 18 | `violations` | Flagged potential violations | `id` (UUID) | `inspections.id`, `validation_results.id` | `confirmed_by_inspector BOOLEAN`, `severity` | Retained permanently |
-| 19 | `inspector_reviews` | Human-in-the-loop decisions & overrides | `id` (UUID) | `inspections.id`, `violations.id`, `users.id` | Mandatory `rationale`, `previous_status`, `new_status` | Append-only |
-| 20 | `weight_verifications` | Post-label scale measurement | `id` (UUID) | `inspections.id` (`UNIQUE`) | `CHECK(declared_qty_value > 0)`, `CHECK(measured_weight_value > 0)` | Retained permanently |
-| 21 | `seller_label_checks` | Seller pre-print & listing advisory history | `id` (UUID) | `users.id` | `disclaimer_acknowledged BOOLEAN`, `findings_json` | Retained 2+ years |
-| 22 | `offline_sync_queue` | Server-side idempotency & sync log | `id` (UUID) | `users.id` | `UNIQUE(idempotency_key)`, `idx_offline_sync_user_status` | Prune synced payloads after 90d |
-| 23 | `audit_logs` | System-wide immutable audit trail | `id` (UUID) | `users.id` | `idx_audit_logs_entity` | Append-only |
-| 24 | `report_records` | Generated ReportLab PDF metadata | `id` (UUID) | `inspections.id`, `users.id` | `snapshot_sha256 CHAR(64)`, `storage_key` | Retained with inspection |
+| # | Table | PK (UUID `TEXT`) | Key Foreign Keys | Key Constraints & Indexes |
+|---|---|---|---|---|
+| 1 | `users` | `id` | — | `UNIQUE(email)`, `UNIQUE(phone)`, `CHECK(preferred_language IN ('en','hi','ta'))` |
+| 2 | `local_roles` | `id` | `user_id -> users.id` | `UNIQUE(user_id, role_code)`, `access_mode IN ('LOCAL_DEMO','DEVICE_VERIFIED','CLOUD_AUTHENTICATED')` |
+| 3 | `manufacturers` | `id` | — | `legal_name`, `address_text`, `pin_code` |
+| 4 | `products` | `id` | `manufacturer_id -> manufacturers.id` | `UNIQUE(gtin_barcode)`, `category CHECK` |
+| 5 | `packages` | `id` | `product_id -> products.id` | `CHECK(declared_qty_value > 0)`, `sale_channel IN ('RETAIL','ONLINE')` |
+| 6 | `legal_rule_sources` | `id` | — | `gazette_notification_no`, `official_url` |
+| 7 | `legal_rules` | `id` | — | `UNIQUE(rule_code)`, `clause_reference`, `required_declaration_field` |
+| 8 | `legal_rule_versions` | `id` | `legal_rule_id -> legal_rules.id`, `source_id -> legal_rule_sources.id` | `UNIQUE(legal_rule_id, version_tag)`, `sha256_hash`, `idx_rule_versions_effective` |
+| 9 | `complaints` | `id` | `customer_id`, `assigned_inspector_id`, `product_id` | `UNIQUE(complaint_code)`, `sync_state`, `idx_complaints_status_priority` |
+| 10 | `complaint_status_history` | `id` | `complaint_id -> complaints.id`, `changed_by -> users.id` | Append-only lifecycle log |
+| 11 | `inspections` | `id` | `inspector_id`, `package_id`, `source_complaint_id` | `UNIQUE(inspection_code)`, `UNIQUE(offline_client_uuid)`, `idx_inspections_inspector_created` |
+| 12 | `inspection_images` | `id` | `inspection_id -> inspections.id` | `panel_type IN ('FRONT','BACK','SIDE')`, `local_file_path` (no BLOBs) |
+| 13 | `ocr_extractions` | `id` | `inspection_image_id -> inspection_images.id` | `engine_name`, `raw_payload_json`, `mean_confidence` |
+| 14 | `extracted_declarations` | `id` | `inspection_id`, `ocr_extraction_id` | `origin_tier IN ('AI_SUGGESTION','USER_CORRECTION','INSPECTOR_CONFIRMED')` |
+| 15 | `inspection_snapshots` | `id` | `inspection_id -> inspections.id (UNIQUE)` | `sha256_hash` (length 64), `rule_snapshot_json`, `ocr_snapshot_json` |
+| 16 | `validation_results` | `id` | `inspection_id`, `legal_rule_version_id`, `declaration_id` | 5-status `CHECK`, `idx_validation_results_inspection` |
+| 17 | `violations` | `id` | `inspection_id`, `validation_result_id` | `confirmed_by_inspector IN (0,1)` |
+| 18 | `inspector_reviews` | `id` | `inspection_id`, `violation_id`, `inspector_id` | Mandatory `rationale`, `previous_status`, `new_status` |
+| 19 | `weight_verifications` | `id` | `inspection_id (UNIQUE)` | `declared_qty_value > 0`, `measured_weight_value > 0` |
+| 20 | `seller_label_checks` | `id` | `seller_id -> users.id` | `disclaimer_acknowledged IN (0,1)` |
+| 21 | `offline_sync_queue` | `id` | `user_id -> users.id` | `UNIQUE(idempotency_key)`, `idx_offline_sync_status` |
+| 22 | `audit_logs` | `id` | `actor_id -> users.id` | `idx_audit_logs_entity` |
+| 23 | `report_records` | `id` | `inspection_id`, `generated_by` | `local_pdf_path`, `snapshot_sha256` |
+
+---
+
+## 3. Image Storage, Migration & Backup Strategy
+
+- **Image & PDF File Storage:** Large image binaries and PDFs are **never** stored as `BLOB`s in SQLite. Captured JPEG/PNG panels and generated PDFs are saved in Android app-private storage (`getApplicationSupportDirectory()/packsure_media/<inspection_id>/`) with only relative paths and `file_size_bytes` stored in SQLite.
+- **Migration Strategy:** Drift `schemaVersion` increments deterministically with `MigrationStrategy(onUpgrade: ...)` and `PRAGMA foreign_keys = ON` enforced in `beforeOpen`.
+- **Backup & Restoration:** Optional encrypted local `.zip` export (SQLite DB copy + `packsure_media/`) or optional cloud sync to PostgreSQL when online.

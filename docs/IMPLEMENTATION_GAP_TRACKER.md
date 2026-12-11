@@ -5,11 +5,11 @@
 
 | Module | Existing Status | Required Status | Gap | Priority | Responsible Member |
 |---|---|---|---|---|---|
-| Mobile Design System & 3-Role UI Shell | Completed and verified | Completed and verified | Preserve existing React + TS + Vite UI; add Capacitor Android wrapper | P0 | Member 1 |
-| Auth & Role-Based Access Control (RBAC) | Simulated | Completed and verified | Replace demo UI role switch with FastAPI JWT + bcrypt + server RBAC guards | P0 | Member 4 & Member 1 |
-| Multi-Panel Camera Capture | Simulated | Completed and verified | Replace SVG artwork with Capacitor Camera / file upload & live panel checklist | P0 | Member 1 |
-| Smart Camera Image Quality Gate (OpenCV) | Simulated | Completed and verified | Implement real OpenCV Laplacian blur, HSV glare, luminance & missing-panel IQA | P0 | Member 2 |
-| Real OCR & Declaration Field Parser | Simulated | Completed and verified | Integrate PaddleOCR + geometric/regex parser returning real bboxes & confidences | P0 | Member 2 |
+| Mobile Design System & 3-Role UI Shell (React Ref -> Flutter) | UI prototype only | Completed and verified | React prototype preserved as reference; Flutter + Material 3 + Riverpod + GoRouter UI to be built in Phase 4 (Flutter SDK needed on PATH) | P0 | Member 1 |
+| Auth & Local Access / Optional Cloud RBAC | Simulated | Completed and verified | Implement local PIN/biometrics + `flutter_secure_storage` + `local_roles` (SQLite) & optional FastAPI JWT RBAC | P0 | Member 1 & Member 4 |
+| Multi-Panel Camera Capture | Simulated | Completed and verified | Implement Flutter `camera` plugin Front/Back/Side capture to app-private storage | P0 | Member 1 |
+| Smart Camera Image Quality Gate (OpenCV) | Simulated | Completed and verified | Integrate on-device OpenCV IQA (blur, glare, brightness, missing-panel check) | P0 | Member 2 & Member 1 |
+| Real On-Device OCR & Field Parser | Simulated | Completed and verified | Integrate Google ML Kit Text Recognition abstraction + Dart/Python field parser | P0 | Member 2 & Member 1 |
 | Dataset Collection & Ground-Truth Annotation | Partially implemented | Completed and verified | Collection protocol, JSON schema & eval plan defined; physical SKU image capture (`160–240` SKUs) still pending | P0 | Member 2 & All |
 | Legal Compliance Matrix (Gazette-Verified) | Partially implemented | Completed and verified | Core LM Act 2009 & 2017–2023 G.S.R. amendments verified; Rule 19 MPE table & 2026 `6(10k)` G.S.R. `PENDING_VERIFICATION` | P0 | Member 3 |
 | Legal Rule Version Engine & Temporal Resolver | Partially implemented | Completed and verified | Phase 3 DB/JSON design complete (`legal_rule_versions`, `inspection_snapshots`); Python engine implementation pending Phase 6 | P0 | Member 3 & Member 4 |

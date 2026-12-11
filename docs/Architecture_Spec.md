@@ -1,55 +1,64 @@
-# PackSure AI (SIH26034) — Phase 3 Architecture Specification
+# PackSure AI (SIH26034) — Local-First Flutter Architecture Specification
 
-**Status:** Phase 3 Design Artifact (Implementation begins in Phases 4–7)
+**Status:** Phase 3 Approved Architecture (Flutter + Dart, Local-First, Cloud Optional)  
+**Reference Prototype Preserved:** Existing React + TypeScript + Vite prototype in `src/` remains intact as a functional reference until Flutter implementation passes all acceptance tests.
 
 ---
 
-## 1. System Architecture Overview
+## 1. Core Architectural Principle: LOCAL FIRST, CLOUD OPTIONAL
 
-PackSure AI uses a **4-tier contract-first architecture** that preserves the existing React + TypeScript + Vite frontend and adds Capacitor (Android), FastAPI (Python), PostgreSQL 16 (SQLAlchemy + Alembic), OpenCV + PaddleOCR, a deterministic versioned Python Legal Rule Engine, and ReportLab PDF generation.
+PackSure AI is an **Android-first Flutter mobile application** designed to operate end-to-end on a smartphone **without requiring internet connectivity, a web browser, or a cloud server**.
 
 ```mermaid
-flowchart LR
-  subgraph Client["Mobile Client (React + TS + Vite + Capacitor)"]
+flowchart TB
+  subgraph Device["Android Smartphone (Flutter + Dart + Material 3)"]
     UI["3-Role UI (Inspector / Customer / Seller)"]
-    LocalDB["Offline Queue (IndexedDB -> Capacitor SQLite)"]
+    State["Riverpod State + GoRouter Navigation"]
+    Cam["Camera + OpenCV IQA + ML Kit OCR"]
+    Rules["Dart Deterministic Legal Rule Engine (Bundled Verified Rules)"]
+    PDF["Flutter PDF Generator + Local Share/Export"]
+    DB[("SQLite + Drift ORM (23 Tables)")]
+    FS["App-Private Storage (Panel Images & PDFs)"]
+    Sync["Optional Cloud Sync Worker (Idempotency-Key)"]
   end
-  subgraph Backend["FastAPI Application Layer (/api/v1)"]
-    Auth["JWT Auth + Server RBAC"]
-    APIs["Inspections / Complaints / Seller / Sync / Reports"]
+  subgraph Cloud["Optional Backend (Future Sync / Backup Only)"]
+    API["FastAPI + JWT RBAC (/api/v1)"]
+    PG[("PostgreSQL 16")]
   end
-  subgraph Intelligence["CV, OCR & Legal Engine (Python)"]
-    CV["OpenCV IQA + PaddleOCR"]
-    Rules["Deterministic Versioned Rule Engine + SHA-256 Snapshot"]
-  end
-  subgraph Data["Persistence & Media"]
-    PG[("PostgreSQL 16 (24 Tables)")]
-    Obj["Object Storage (Images & ReportLab PDFs)"]
-  end
-  UI -->|HTTPS + Bearer JWT| Auth --> APIs
-  LocalDB -->|Idempotency-Key Batch Sync| APIs
-  APIs --> CV
-  APIs --> Rules
-  APIs --> PG
-  APIs --> Obj
+  UI --> State
+  State --> Cam --> Rules --> DB
+  Cam --> FS
+  State --> PDF --> FS
+  DB --> Sync
+  Sync -.->|Optional HTTPS when Online| API --> PG
 ```
 
 ---
 
-## 2. Existing Frontend-to-Backend Integration Mapping
+## 2. Local-Only vs. Cloud-Optional Feature Boundary
 
-The existing React modules in `src/` will be preserved and wired to `/api/v1/*` endpoints in **Phase 4 & Phase 7** (no frontend migration in Phase 3):
+| Category | Features | Connectivity Required? |
+|---|---|---|
+| **Local-First Core (19 Capabilities)** | Role selection & local access, 7-step Inspector workflow, Camera capture, OpenCV IQA, ML Kit OCR, Manual OCR correction, Declaration extraction, Bundled Legal Rule validation, Potential violation review, Inspector confirmation/override, Weight verification, Inspection history, Customer local verification, Customer local complaint creation/tracking, Seller pre-print & listing check, Seller compliance history, Local PDF report generation, Offline inspection queue, Local audit history | **NO (100% Offline)** |
+| **Cloud-Optional Sync** | Multi-device inspection/complaint upload, centralized inspector complaint triage across devices, downloading approved rule-bundle updates, centralized backup | **YES (Optional)** |
 
-| Existing Frontend Module / Feature | Current Source File | Current Mechanism | Target Backend API / Service |
-|---|---|---|---|
-| **Auth & Role Selection** | `src/screens/AuthScreens.tsx` | Client-side `role` state | `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me` |
-| **Inspector Dashboard & Cases** | `src/screens/inspector/InspectorApp.tsx` | `PackSureStore.tsx` (`localStorage`) | `GET /inspections`, `GET /audit-logs` |
-| **Start Inspection & Camera Upload** | `src/screens/inspector/InspectorInspectionFlow.tsx` | SVG `PackageArtwork` + simulated blur/glare | `POST /inspections`, `POST /inspections/{id}/images` (OpenCV IQA) |
-| **OCR Extraction & Manual Edit** | `src/screens/inspector/InspectorInspectionFlow.tsx` | Mock `ocrFields` + JS `evaluateOcrField` | `POST /inspections/{id}/ocr` (PaddleOCR), `POST /inspections/{id}/reviews` |
-| **Legal Validation & Rule 26** | `src/screens/inspector/InspectorInspectionFlow.tsx` | JS `validation.ts` + `LEGAL_RULES_DEMO` | `POST /inspections/{id}/validate`, `GET /rules/versions` |
-| **Evidence Review, Override & Weight** | `src/screens/inspector/InspectorInspectionFlow.tsx` | Local `auditLog` array | `POST /inspections/{id}/reviews`, `POST /inspections/{id}/weight`, `POST /inspections/{id}/finalize` |
-| **PDF Inspection Report** | `src/screens/inspector/InspectorInspectionFlow.tsx` | Modal preview + simulated toast | `GET /inspections/{id}/report` (ReportLab PDF stream) |
-| **Customer Verify, Compare & Complaints** | `src/screens/customer/CustomerApp.tsx` | `PackSureStore.tsx` (`localStorage`) | `POST /customer/verify`, `GET /products/{gtin}`, `POST /products/compare`, `POST /complaints`, `GET /complaints` |
-| **Inspector Complaint Triage** | `src/screens/inspector/InspectorApp.tsx` | `PackSureStore.tsx` (`localStorage`) | `GET /complaints`, `PATCH /complaints/{id}/status` |
-| **Seller Pre-Print, Listing & Analytics** | `src/screens/seller/SellerApp.tsx` | JS `evaluateSellerPrePrint` + static trends | `POST /seller/pre-print-check`, `POST /seller/listing-check`, `GET /seller/checks`, `GET /seller/analytics` |
-| **Offline Queue & Sync** | `src/context/PackSureStore.tsx` | `localStorage` (`packsure_ai_state_v1`) | IndexedDB (Dexie) / Capacitor SQLite + `POST /sync/offline` |
+**Strict UI Honesty Invariant:** The app must **never** display a `"Cloud Synced"` message when a record was only saved locally in SQLite (`sync_state = 'LOCAL_ONLY'` or `'PENDING_SYNC'`).
+
+---
+
+## 3. On-Device Camera, IQA & OCR Workflow
+
+```mermaid
+flowchart LR
+  A["Camera Capture (Front/Back/Side)"] --> B["OpenCV IQA Gate (Blur, Glare, Brightness)"]
+  B -->|Fail| C["Retake Prompt (IMAGE_QUALITY_INSUFFICIENT — Never a Violation)"]
+  C --> A
+  B -->|Pass| D["Preprocessing (Perspective / Contrast)"]
+  D --> E["On-Device OCR (Google ML Kit Abstraction)"]
+  E --> F["Confidence & Field Extraction (MRP, Net Qty, Dates, Care, Mfg, Origin)"]
+  F -->|Confidence < Threshold| G["UNABLE_TO_VERIFY / MANUAL_REVIEW_REQUIRED"]
+  F -->|Confidence >= Threshold| H["User / Inspector Correction (Origin Tagged)"]
+  G --> H
+  H --> I["Dart Legal Rule Engine + SHA-256 Snapshot"]
+  I --> J["Inspector Review -> SQLite + Drift -> Flutter PDF"]
+```
