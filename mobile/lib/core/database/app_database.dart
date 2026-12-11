@@ -51,7 +51,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -125,6 +125,23 @@ class AppDatabase extends _$AppDatabase {
               'ALTER TABLE audit_logs ADD COLUMN new_state_json TEXT;',
             );
             await _createIndexes();
+          }
+          if (from >= 2 && from < 3) {
+            await customStatement(
+              'ALTER TABLE extracted_declarations ADD COLUMN source_image_id TEXT REFERENCES inspection_images(id) ON DELETE SET NULL;',
+            );
+            await customStatement(
+              'ALTER TABLE extracted_declarations ADD COLUMN ocr_confidence REAL;',
+            );
+            await customStatement(
+              'ALTER TABLE extracted_declarations ADD COLUMN field_extraction_confidence REAL;',
+            );
+            await customStatement(
+              "ALTER TABLE extracted_declarations ADD COLUMN extraction_status TEXT NOT NULL DEFAULT 'MANUAL_REVIEW_REQUIRED';",
+            );
+            await customStatement(
+              'ALTER TABLE extracted_declarations ADD COLUMN script_code TEXT;',
+            );
           }
         },
         beforeOpen: (details) async {

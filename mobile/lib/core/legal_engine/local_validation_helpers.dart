@@ -208,7 +208,27 @@ DeclarationValidationResult evaluateDeclarationField(
   String fieldKey,
   String value, {
   double? confidence,
+  String? extractionStatus,
+  String? originTier,
 }) {
+  if (originTier == 'INSPECTOR_UNREADABLE') {
+    return const DeclarationValidationResult(
+      status: 'UNABLE_TO_VERIFY',
+      reason:
+          'Inspector marked declaration unreadable. Cannot verify compliance or violation without a clearer image.',
+    );
+  }
+  if ((originTier == null || originTier == 'AI_SUGGESTION') &&
+      (extractionStatus == 'UNABLE_TO_EXTRACT' ||
+          extractionStatus == 'UNSUPPORTED_SCRIPT')) {
+    return DeclarationValidationResult(
+      status: 'UNABLE_TO_VERIFY',
+      reason: extractionStatus == 'UNSUPPORTED_SCRIPT'
+          ? 'Automatic OCR does not support this script (e.g., Tamil). Manual transcription required.'
+          : 'OCR could not extract this field. Manual review required; OCR failure is not a violation.',
+    );
+  }
+
   switch (fieldKey) {
     case 'net_qty':
       return validateNetQuantity(value, confidence: confidence);
@@ -219,9 +239,15 @@ DeclarationValidationResult evaluateDeclarationField(
     case 'mrp':
       return validateMrpAndDate(value, confidence: confidence);
     default:
+      if (value.trim().isEmpty) {
+        return const DeclarationValidationResult(
+          status: 'MANUAL_REVIEW_REQUIRED',
+          reason: 'No declaration value recorded; requires manual inspector review.',
+        );
+      }
       return const DeclarationValidationResult(
         status: 'MANUAL_REVIEW_REQUIRED',
-        reason: 'Field requires manual inspector verification.',
+        reason: 'Field extracted; requires manual inspector verification.',
       );
   }
 }

@@ -10,6 +10,9 @@ import '../../../core/repositories/packsure_repositories.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../camera/presentation/package_camera_screen.dart';
 import '../../image_quality/domain/image_quality_service.dart';
+import '../../ocr/domain/inspection_ocr_service.dart';
+import '../../ocr/domain/ocr_models.dart';
+import 'ocr_review_panel.dart';
 
 class InspectionFlowScreen extends ConsumerStatefulWidget {
   const InspectionFlowScreen({
@@ -33,7 +36,6 @@ class InspectionFlowScreen extends ConsumerStatefulWidget {
 class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
   int _step = 0; // 0..6 (7 steps)
   String? _inspectionId;
-  String? _backImageId;
   String? _snapshotSha256;
   String? _reportRelPath;
 
@@ -49,7 +51,10 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
   bool _qualityOverrideConfirmed = false;
   final _qualityOverrideCtrl = TextEditingController();
 
-  // Step 4-5: Extracted declarations (Demo/Simulated OCR interface)
+  // Step 4-5: On-device ML Kit OCR & extracted declarations
+  OcrScriptMode _ocrScriptMode = OcrScriptMode.latin;
+  bool _isRunningOcr = false;
+  final Map<String, OcrRecognitionResult> _ocrResults = {};
   List<ExtractedDeclaration> _declarations = [];
   String _inspectorDecision = 'PENDING_REVIEW';
   final _rationaleCtrl = TextEditingController();
@@ -133,12 +138,6 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
             img.iqaStatus == 'UNABLE_TO_ASSESS',
       );
 
-  bool get _hasLowQualityBackOrSide => _panelImages.any(
-        (img) =>
-            (img.panelType == 'BACK' || img.panelType == 'SIDE') &&
-            img.iqaStatus != 'PASS',
-      );
-
   Future<void> _capturePanel(String panelType) async {
     if (_isCapturing || _inspectionId == null) return;
     setState(() => _isCapturing = true);
@@ -159,7 +158,7 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
         );
       }
 
-      final newId = await repo.savePanelImage(
+      await repo.savePanelImage(
         inspectionId: _inspectionId!,
         panelType: panelType,
         imageBytes: result.bytes,
@@ -173,9 +172,6 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
       setState(() {
         _panelImages = reloaded;
         _qualityReports[panelType] = result.qualityReport;
-        if (panelType == 'BACK') {
-          _backImageId = newId;
-        }
         _qualityOverrideConfirmed = false;
       });
       _toast('$panelType panel saved (${result.qualityReport.verdict.label})');
@@ -198,7 +194,6 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
     setState(() {
       _panelImages = reloaded;
       _qualityReports.remove(img.panelType);
-      _backImageId = _imageForPanel('BACK')?.id;
       _qualityOverrideConfirmed = false;
     });
     _toast('${img.panelType} panel deleted');
@@ -234,7 +229,6 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
       _qualityReports
         ..clear()
         ..addAll(updatedReports);
-      _backImageId = _imageForPanel('BACK')?.id ?? _panelImages.first.id;
       _step = 2;
     });
   }
@@ -257,47 +251,99 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
             rationale: reason,
           );
     }
-    await _runSimulatedOcr();
+    await _runOnDeviceOcr();
   }
 
-  Future<void> _runSimulatedOcr() async {
-    final ocrRepo = ref.read(ocrRepoProvider);
-    final inspId = _inspectionId!;
-    await ocrRepo.saveSimulatedOcrExtraction(
-      inspectionId: inspId,
-      inspectionImageId: _backImageId!,
-      fields: [
-        (
-          fieldKey: 'manufacturer',
-          value: 'HarvestBite Foods Pvt. Ltd., Plot 14, MIDC Pune - 411026',
-          confidence: 94.0,
-          bbox: {'x': 4, 'y': 21, 'w': 49, 'h': 25},
-        ),
-        (
-          fieldKey: 'consumer_care',
-          value: '1800-202-4411 | care@harvestbite.example',
-          confidence: _hasLowQualityBackOrSide ? 62.0 : 88.0,
-          bbox: {'x': 4, 'y': 49, 'w': 49, 'h': 25},
-        ),
-        (
-          fieldKey: 'net_qty',
-          value: '200 gm',
-          confidence: 91.0,
-          bbox: {'x': 56, 'y': 21, 'w': 40, 'h': 22},
-        ),
-        (
-          fieldKey: 'mrp',
-          value: '₹45.00 (Incl. of all taxes) • PKD 10/2026',
-          confidence: 96.0,
-          bbox: {'x': 56, 'y': 46, 'w': 40, 'h': 28},
-        ),
-      ],
-    );
-    final loaded = await ocrRepo.getDeclarationsForInspection(inspId);
+  Future<void> _runOnDeviceOcr({bool forceReprocess = false}) async {
+    if (_inspectionId == null || _isRunningOcr) return;
     setState(() {
-      _declarations = loaded;
+      _isRunningOcr = true;
       _step = 3;
     });
+    try {
+      final summary = await ref
+          .read(inspectionOcrServiceProvider)
+          .processInspectionImages(
+            inspectionId: _inspectionId!,
+            panelImages: _panelImages,
+            scriptMode: _ocrScriptMode,
+            forceReprocess: forceReprocess,
+          );
+      final loaded = await ref
+          .read(ocrRepoProvider)
+          .getDeclarationsForInspection(_inspectionId!);
+      if (!mounted) return;
+      setState(() {
+        _ocrResults
+          ..clear()
+          ..addEntries(
+            summary.panelResults.map((p) => MapEntry(p.imageId, p.ocr)),
+          );
+        _declarations = loaded;
+      });
+      if (_ocrScriptMode == OcrScriptMode.tamilUnsupported) {
+        _toast('Tamil OCR unsupported by ML Kit v2; manual transcription ready.');
+      } else if (summary.reusedCachedCount > 0) {
+        _toast(
+          'OCR complete (${summary.reusedCachedCount} cached panel result(s) reused).',
+        );
+      } else {
+        _toast('On-device ML Kit OCR complete.');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isRunningOcr = false);
+      }
+    }
+  }
+
+  Future<void> _acceptDeclaration(ExtractedDeclaration dec) async {
+    final val = (dec.correctedValue ?? dec.extractedValue).trim();
+    if (val.isEmpty) {
+      _toast('Cannot accept an empty value; use Edit or Not Present.');
+      return;
+    }
+    await ref.read(ocrRepoProvider).updateDeclarationValue(
+          declarationId: dec.id,
+          correctedValue: val,
+          originTier: 'INSPECTOR_CONFIRMED',
+        );
+    final reloaded = await ref
+        .read(ocrRepoProvider)
+        .getDeclarationsForInspection(_inspectionId!);
+    if (!mounted) return;
+    setState(() => _declarations = reloaded);
+    _toast('Accepted ${dec.fieldKey} (INSPECTOR_CONFIRMED)');
+  }
+
+  Future<void> _markUnreadable(ExtractedDeclaration dec) async {
+    await ref.read(ocrRepoProvider).updateDeclarationValue(
+          declarationId: dec.id,
+          correctedValue: '',
+          originTier: 'INSPECTOR_UNREADABLE',
+          extractionStatus: ExtractionStatus.unableToExtract.dbValue,
+        );
+    final reloaded = await ref
+        .read(ocrRepoProvider)
+        .getDeclarationsForInspection(_inspectionId!);
+    if (!mounted) return;
+    setState(() => _declarations = reloaded);
+    _toast('Marked ${dec.fieldKey} unreadable (UNABLE_TO_VERIFY)');
+  }
+
+  Future<void> _markNotPresent(ExtractedDeclaration dec) async {
+    await ref.read(ocrRepoProvider).updateDeclarationValue(
+          declarationId: dec.id,
+          correctedValue: '',
+          originTier: 'INSPECTOR_NOT_PRESENT',
+          extractionStatus: ExtractionStatus.manualReviewRequired.dbValue,
+        );
+    final reloaded = await ref
+        .read(ocrRepoProvider)
+        .getDeclarationsForInspection(_inspectionId!);
+    if (!mounted) return;
+    setState(() => _declarations = reloaded);
+    _toast('Marked ${dec.fieldKey} not present on package');
   }
 
   Future<void> _editDeclaration(ExtractedDeclaration dec) async {
@@ -359,11 +405,16 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
         <({String ruleVersionId, String? declarationId, String status, String explanation})>[];
     for (final dec in _declarations) {
       final effectiveVal = dec.correctedValue ?? dec.extractedValue;
-      final effectiveConf = dec.correctedValue != null ? 100.0 : dec.confidence;
+      final effectiveConf =
+          dec.correctedValue != null && dec.correctedValue!.trim().isNotEmpty
+              ? 100.0
+              : dec.ocrConfidence;
       final res = evaluateDeclarationField(
         dec.fieldKey,
         effectiveVal,
         confidence: effectiveConf,
+        extractionStatus: dec.extractionStatus,
+        originTier: dec.originTier,
       );
       final rv = ruleByField[dec.fieldKey];
       if (rv != null) {
@@ -832,38 +883,23 @@ Snapshot SHA-256: $sha
   }
 
   Widget _buildStep4() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Text(
-          'Extracted Declarations (Simulated OCR Interface)',
-          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-        ),
-        const SizedBox(height: 8),
-        ..._declarations.map((dec) {
-          final value = dec.correctedValue ?? dec.extractedValue;
-          return Card(
-            margin: const EdgeInsets.only(bottom: 10),
-            child: ListTile(
-              title: Text(
-                '${dec.fieldKey.toUpperCase()} (${dec.confidence.toStringAsFixed(0)}%)',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-              ),
-              subtitle: Text('$value\nOrigin: ${dec.originTier}'),
-              isThreeLine: true,
-              trailing: TextButton(
-                onPressed: () => _editDeclaration(dec),
-                child: const Text('Edit'),
-              ),
-            ),
-          );
-        }),
-        const SizedBox(height: 8),
-        FilledButton(
-          onPressed: _runLegalValidation,
-          child: const Text('Run Local Legal Validation'),
-        ),
-      ],
+    return OcrReviewPanel(
+      panelImages: _panelImages,
+      ocrResults: _ocrResults,
+      declarations: _declarations,
+      scriptMode: _ocrScriptMode,
+      isProcessing: _isRunningOcr,
+      onScriptChanged: (mode) => setState(() => _ocrScriptMode = mode),
+      onRerunOcr: () => _runOnDeviceOcr(forceReprocess: true),
+      onAccept: _acceptDeclaration,
+      onEdit: _editDeclaration,
+      onMarkUnreadable: _markUnreadable,
+      onMarkNotPresent: _markNotPresent,
+      onRequestRetake: (panelType) {
+        setState(() => _step = 1);
+        _capturePanel(panelType);
+      },
+      onProceedToValidation: _runLegalValidation,
     );
   }
 
@@ -890,8 +926,17 @@ Snapshot SHA-256: $sha
         const SizedBox(height: 12),
         ..._declarations.map((dec) {
           final val = dec.correctedValue ?? dec.extractedValue;
-          final conf = dec.correctedValue != null ? 100.0 : dec.confidence;
-          final res = evaluateDeclarationField(dec.fieldKey, val, confidence: conf);
+          final conf =
+              dec.correctedValue != null && dec.correctedValue!.trim().isNotEmpty
+                  ? 100.0
+                  : dec.ocrConfidence;
+          final res = evaluateDeclarationField(
+            dec.fieldKey,
+            val,
+            confidence: conf,
+            extractionStatus: dec.extractionStatus,
+            originTier: dec.originTier,
+          );
           return Card(
             margin: const EdgeInsets.only(bottom: 10),
             child: Padding(

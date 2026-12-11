@@ -7883,6 +7883,20 @@ class $ExtractedDeclarationsTable extends ExtractedDeclarations
       'REFERENCES ocr_extractions (id) ON DELETE SET NULL',
     ),
   );
+  static const VerificationMeta _sourceImageIdMeta = const VerificationMeta(
+    'sourceImageId',
+  );
+  @override
+  late final GeneratedColumn<String> sourceImageId = GeneratedColumn<String>(
+    'source_image_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES inspection_images (id) ON DELETE SET NULL',
+    ),
+  );
   static const VerificationMeta _fieldKeyMeta = const VerificationMeta(
     'fieldKey',
   );
@@ -7927,6 +7941,51 @@ class $ExtractedDeclarationsTable extends ExtractedDeclarations
     type: DriftSqlType.double,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _ocrConfidenceMeta = const VerificationMeta(
+    'ocrConfidence',
+  );
+  @override
+  late final GeneratedColumn<double> ocrConfidence = GeneratedColumn<double>(
+    'ocr_confidence',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fieldExtractionConfidenceMeta =
+      const VerificationMeta('fieldExtractionConfidence');
+  @override
+  late final GeneratedColumn<double> fieldExtractionConfidence =
+      GeneratedColumn<double>(
+        'field_extraction_confidence',
+        aliasedName,
+        true,
+        type: DriftSqlType.double,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _extractionStatusMeta = const VerificationMeta(
+    'extractionStatus',
+  );
+  @override
+  late final GeneratedColumn<String> extractionStatus = GeneratedColumn<String>(
+    'extraction_status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('MANUAL_REVIEW_REQUIRED'),
+  );
+  static const VerificationMeta _scriptCodeMeta = const VerificationMeta(
+    'scriptCode',
+  );
+  @override
+  late final GeneratedColumn<String> scriptCode = GeneratedColumn<String>(
+    'script_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _bboxJsonMeta = const VerificationMeta(
     'bboxJson',
   );
@@ -7966,10 +8025,15 @@ class $ExtractedDeclarationsTable extends ExtractedDeclarations
     id,
     inspectionId,
     ocrExtractionId,
+    sourceImageId,
     fieldKey,
     extractedValue,
     correctedValue,
     confidence,
+    ocrConfidence,
+    fieldExtractionConfidence,
+    extractionStatus,
+    scriptCode,
     bboxJson,
     originTier,
     updatedAt,
@@ -8011,6 +8075,15 @@ class $ExtractedDeclarationsTable extends ExtractedDeclarations
         ),
       );
     }
+    if (data.containsKey('source_image_id')) {
+      context.handle(
+        _sourceImageIdMeta,
+        sourceImageId.isAcceptableOrUnknown(
+          data['source_image_id']!,
+          _sourceImageIdMeta,
+        ),
+      );
+    }
     if (data.containsKey('field_key')) {
       context.handle(
         _fieldKeyMeta,
@@ -8046,6 +8119,39 @@ class $ExtractedDeclarationsTable extends ExtractedDeclarations
       );
     } else if (isInserting) {
       context.missing(_confidenceMeta);
+    }
+    if (data.containsKey('ocr_confidence')) {
+      context.handle(
+        _ocrConfidenceMeta,
+        ocrConfidence.isAcceptableOrUnknown(
+          data['ocr_confidence']!,
+          _ocrConfidenceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('field_extraction_confidence')) {
+      context.handle(
+        _fieldExtractionConfidenceMeta,
+        fieldExtractionConfidence.isAcceptableOrUnknown(
+          data['field_extraction_confidence']!,
+          _fieldExtractionConfidenceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('extraction_status')) {
+      context.handle(
+        _extractionStatusMeta,
+        extractionStatus.isAcceptableOrUnknown(
+          data['extraction_status']!,
+          _extractionStatusMeta,
+        ),
+      );
+    }
+    if (data.containsKey('script_code')) {
+      context.handle(
+        _scriptCodeMeta,
+        scriptCode.isAcceptableOrUnknown(data['script_code']!, _scriptCodeMeta),
+      );
     }
     if (data.containsKey('bbox_json')) {
       context.handle(
@@ -8090,6 +8196,10 @@ class $ExtractedDeclarationsTable extends ExtractedDeclarations
         DriftSqlType.string,
         data['${effectivePrefix}ocr_extraction_id'],
       ),
+      sourceImageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_image_id'],
+      ),
       fieldKey: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}field_key'],
@@ -8106,6 +8216,22 @@ class $ExtractedDeclarationsTable extends ExtractedDeclarations
         DriftSqlType.double,
         data['${effectivePrefix}confidence'],
       )!,
+      ocrConfidence: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}ocr_confidence'],
+      ),
+      fieldExtractionConfidence: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}field_extraction_confidence'],
+      ),
+      extractionStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}extraction_status'],
+      )!,
+      scriptCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}script_code'],
+      ),
       bboxJson: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}bbox_json'],
@@ -8132,10 +8258,15 @@ class ExtractedDeclaration extends DataClass
   final String id;
   final String inspectionId;
   final String? ocrExtractionId;
+  final String? sourceImageId;
   final String fieldKey;
   final String extractedValue;
   final String? correctedValue;
   final double confidence;
+  final double? ocrConfidence;
+  final double? fieldExtractionConfidence;
+  final String extractionStatus;
+  final String? scriptCode;
   final String bboxJson;
   final String originTier;
   final DateTime updatedAt;
@@ -8143,10 +8274,15 @@ class ExtractedDeclaration extends DataClass
     required this.id,
     required this.inspectionId,
     this.ocrExtractionId,
+    this.sourceImageId,
     required this.fieldKey,
     required this.extractedValue,
     this.correctedValue,
     required this.confidence,
+    this.ocrConfidence,
+    this.fieldExtractionConfidence,
+    required this.extractionStatus,
+    this.scriptCode,
     required this.bboxJson,
     required this.originTier,
     required this.updatedAt,
@@ -8159,12 +8295,27 @@ class ExtractedDeclaration extends DataClass
     if (!nullToAbsent || ocrExtractionId != null) {
       map['ocr_extraction_id'] = Variable<String>(ocrExtractionId);
     }
+    if (!nullToAbsent || sourceImageId != null) {
+      map['source_image_id'] = Variable<String>(sourceImageId);
+    }
     map['field_key'] = Variable<String>(fieldKey);
     map['extracted_value'] = Variable<String>(extractedValue);
     if (!nullToAbsent || correctedValue != null) {
       map['corrected_value'] = Variable<String>(correctedValue);
     }
     map['confidence'] = Variable<double>(confidence);
+    if (!nullToAbsent || ocrConfidence != null) {
+      map['ocr_confidence'] = Variable<double>(ocrConfidence);
+    }
+    if (!nullToAbsent || fieldExtractionConfidence != null) {
+      map['field_extraction_confidence'] = Variable<double>(
+        fieldExtractionConfidence,
+      );
+    }
+    map['extraction_status'] = Variable<String>(extractionStatus);
+    if (!nullToAbsent || scriptCode != null) {
+      map['script_code'] = Variable<String>(scriptCode);
+    }
     map['bbox_json'] = Variable<String>(bboxJson);
     map['origin_tier'] = Variable<String>(originTier);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -8178,12 +8329,26 @@ class ExtractedDeclaration extends DataClass
       ocrExtractionId: ocrExtractionId == null && nullToAbsent
           ? const Value.absent()
           : Value(ocrExtractionId),
+      sourceImageId: sourceImageId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceImageId),
       fieldKey: Value(fieldKey),
       extractedValue: Value(extractedValue),
       correctedValue: correctedValue == null && nullToAbsent
           ? const Value.absent()
           : Value(correctedValue),
       confidence: Value(confidence),
+      ocrConfidence: ocrConfidence == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ocrConfidence),
+      fieldExtractionConfidence:
+          fieldExtractionConfidence == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fieldExtractionConfidence),
+      extractionStatus: Value(extractionStatus),
+      scriptCode: scriptCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(scriptCode),
       bboxJson: Value(bboxJson),
       originTier: Value(originTier),
       updatedAt: Value(updatedAt),
@@ -8199,10 +8364,17 @@ class ExtractedDeclaration extends DataClass
       id: serializer.fromJson<String>(json['id']),
       inspectionId: serializer.fromJson<String>(json['inspectionId']),
       ocrExtractionId: serializer.fromJson<String?>(json['ocrExtractionId']),
+      sourceImageId: serializer.fromJson<String?>(json['sourceImageId']),
       fieldKey: serializer.fromJson<String>(json['fieldKey']),
       extractedValue: serializer.fromJson<String>(json['extractedValue']),
       correctedValue: serializer.fromJson<String?>(json['correctedValue']),
       confidence: serializer.fromJson<double>(json['confidence']),
+      ocrConfidence: serializer.fromJson<double?>(json['ocrConfidence']),
+      fieldExtractionConfidence: serializer.fromJson<double?>(
+        json['fieldExtractionConfidence'],
+      ),
+      extractionStatus: serializer.fromJson<String>(json['extractionStatus']),
+      scriptCode: serializer.fromJson<String?>(json['scriptCode']),
       bboxJson: serializer.fromJson<String>(json['bboxJson']),
       originTier: serializer.fromJson<String>(json['originTier']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -8215,10 +8387,17 @@ class ExtractedDeclaration extends DataClass
       'id': serializer.toJson<String>(id),
       'inspectionId': serializer.toJson<String>(inspectionId),
       'ocrExtractionId': serializer.toJson<String?>(ocrExtractionId),
+      'sourceImageId': serializer.toJson<String?>(sourceImageId),
       'fieldKey': serializer.toJson<String>(fieldKey),
       'extractedValue': serializer.toJson<String>(extractedValue),
       'correctedValue': serializer.toJson<String?>(correctedValue),
       'confidence': serializer.toJson<double>(confidence),
+      'ocrConfidence': serializer.toJson<double?>(ocrConfidence),
+      'fieldExtractionConfidence': serializer.toJson<double?>(
+        fieldExtractionConfidence,
+      ),
+      'extractionStatus': serializer.toJson<String>(extractionStatus),
+      'scriptCode': serializer.toJson<String?>(scriptCode),
       'bboxJson': serializer.toJson<String>(bboxJson),
       'originTier': serializer.toJson<String>(originTier),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -8229,10 +8408,15 @@ class ExtractedDeclaration extends DataClass
     String? id,
     String? inspectionId,
     Value<String?> ocrExtractionId = const Value.absent(),
+    Value<String?> sourceImageId = const Value.absent(),
     String? fieldKey,
     String? extractedValue,
     Value<String?> correctedValue = const Value.absent(),
     double? confidence,
+    Value<double?> ocrConfidence = const Value.absent(),
+    Value<double?> fieldExtractionConfidence = const Value.absent(),
+    String? extractionStatus,
+    Value<String?> scriptCode = const Value.absent(),
     String? bboxJson,
     String? originTier,
     DateTime? updatedAt,
@@ -8242,12 +8426,23 @@ class ExtractedDeclaration extends DataClass
     ocrExtractionId: ocrExtractionId.present
         ? ocrExtractionId.value
         : this.ocrExtractionId,
+    sourceImageId: sourceImageId.present
+        ? sourceImageId.value
+        : this.sourceImageId,
     fieldKey: fieldKey ?? this.fieldKey,
     extractedValue: extractedValue ?? this.extractedValue,
     correctedValue: correctedValue.present
         ? correctedValue.value
         : this.correctedValue,
     confidence: confidence ?? this.confidence,
+    ocrConfidence: ocrConfidence.present
+        ? ocrConfidence.value
+        : this.ocrConfidence,
+    fieldExtractionConfidence: fieldExtractionConfidence.present
+        ? fieldExtractionConfidence.value
+        : this.fieldExtractionConfidence,
+    extractionStatus: extractionStatus ?? this.extractionStatus,
+    scriptCode: scriptCode.present ? scriptCode.value : this.scriptCode,
     bboxJson: bboxJson ?? this.bboxJson,
     originTier: originTier ?? this.originTier,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -8261,6 +8456,9 @@ class ExtractedDeclaration extends DataClass
       ocrExtractionId: data.ocrExtractionId.present
           ? data.ocrExtractionId.value
           : this.ocrExtractionId,
+      sourceImageId: data.sourceImageId.present
+          ? data.sourceImageId.value
+          : this.sourceImageId,
       fieldKey: data.fieldKey.present ? data.fieldKey.value : this.fieldKey,
       extractedValue: data.extractedValue.present
           ? data.extractedValue.value
@@ -8271,6 +8469,18 @@ class ExtractedDeclaration extends DataClass
       confidence: data.confidence.present
           ? data.confidence.value
           : this.confidence,
+      ocrConfidence: data.ocrConfidence.present
+          ? data.ocrConfidence.value
+          : this.ocrConfidence,
+      fieldExtractionConfidence: data.fieldExtractionConfidence.present
+          ? data.fieldExtractionConfidence.value
+          : this.fieldExtractionConfidence,
+      extractionStatus: data.extractionStatus.present
+          ? data.extractionStatus.value
+          : this.extractionStatus,
+      scriptCode: data.scriptCode.present
+          ? data.scriptCode.value
+          : this.scriptCode,
       bboxJson: data.bboxJson.present ? data.bboxJson.value : this.bboxJson,
       originTier: data.originTier.present
           ? data.originTier.value
@@ -8285,10 +8495,15 @@ class ExtractedDeclaration extends DataClass
           ..write('id: $id, ')
           ..write('inspectionId: $inspectionId, ')
           ..write('ocrExtractionId: $ocrExtractionId, ')
+          ..write('sourceImageId: $sourceImageId, ')
           ..write('fieldKey: $fieldKey, ')
           ..write('extractedValue: $extractedValue, ')
           ..write('correctedValue: $correctedValue, ')
           ..write('confidence: $confidence, ')
+          ..write('ocrConfidence: $ocrConfidence, ')
+          ..write('fieldExtractionConfidence: $fieldExtractionConfidence, ')
+          ..write('extractionStatus: $extractionStatus, ')
+          ..write('scriptCode: $scriptCode, ')
           ..write('bboxJson: $bboxJson, ')
           ..write('originTier: $originTier, ')
           ..write('updatedAt: $updatedAt')
@@ -8301,10 +8516,15 @@ class ExtractedDeclaration extends DataClass
     id,
     inspectionId,
     ocrExtractionId,
+    sourceImageId,
     fieldKey,
     extractedValue,
     correctedValue,
     confidence,
+    ocrConfidence,
+    fieldExtractionConfidence,
+    extractionStatus,
+    scriptCode,
     bboxJson,
     originTier,
     updatedAt,
@@ -8316,10 +8536,15 @@ class ExtractedDeclaration extends DataClass
           other.id == this.id &&
           other.inspectionId == this.inspectionId &&
           other.ocrExtractionId == this.ocrExtractionId &&
+          other.sourceImageId == this.sourceImageId &&
           other.fieldKey == this.fieldKey &&
           other.extractedValue == this.extractedValue &&
           other.correctedValue == this.correctedValue &&
           other.confidence == this.confidence &&
+          other.ocrConfidence == this.ocrConfidence &&
+          other.fieldExtractionConfidence == this.fieldExtractionConfidence &&
+          other.extractionStatus == this.extractionStatus &&
+          other.scriptCode == this.scriptCode &&
           other.bboxJson == this.bboxJson &&
           other.originTier == this.originTier &&
           other.updatedAt == this.updatedAt);
@@ -8330,10 +8555,15 @@ class ExtractedDeclarationsCompanion
   final Value<String> id;
   final Value<String> inspectionId;
   final Value<String?> ocrExtractionId;
+  final Value<String?> sourceImageId;
   final Value<String> fieldKey;
   final Value<String> extractedValue;
   final Value<String?> correctedValue;
   final Value<double> confidence;
+  final Value<double?> ocrConfidence;
+  final Value<double?> fieldExtractionConfidence;
+  final Value<String> extractionStatus;
+  final Value<String?> scriptCode;
   final Value<String> bboxJson;
   final Value<String> originTier;
   final Value<DateTime> updatedAt;
@@ -8342,10 +8572,15 @@ class ExtractedDeclarationsCompanion
     this.id = const Value.absent(),
     this.inspectionId = const Value.absent(),
     this.ocrExtractionId = const Value.absent(),
+    this.sourceImageId = const Value.absent(),
     this.fieldKey = const Value.absent(),
     this.extractedValue = const Value.absent(),
     this.correctedValue = const Value.absent(),
     this.confidence = const Value.absent(),
+    this.ocrConfidence = const Value.absent(),
+    this.fieldExtractionConfidence = const Value.absent(),
+    this.extractionStatus = const Value.absent(),
+    this.scriptCode = const Value.absent(),
     this.bboxJson = const Value.absent(),
     this.originTier = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -8355,10 +8590,15 @@ class ExtractedDeclarationsCompanion
     required String id,
     required String inspectionId,
     this.ocrExtractionId = const Value.absent(),
+    this.sourceImageId = const Value.absent(),
     required String fieldKey,
     required String extractedValue,
     this.correctedValue = const Value.absent(),
     required double confidence,
+    this.ocrConfidence = const Value.absent(),
+    this.fieldExtractionConfidence = const Value.absent(),
+    this.extractionStatus = const Value.absent(),
+    this.scriptCode = const Value.absent(),
     required String bboxJson,
     this.originTier = const Value.absent(),
     required DateTime updatedAt,
@@ -8374,10 +8614,15 @@ class ExtractedDeclarationsCompanion
     Expression<String>? id,
     Expression<String>? inspectionId,
     Expression<String>? ocrExtractionId,
+    Expression<String>? sourceImageId,
     Expression<String>? fieldKey,
     Expression<String>? extractedValue,
     Expression<String>? correctedValue,
     Expression<double>? confidence,
+    Expression<double>? ocrConfidence,
+    Expression<double>? fieldExtractionConfidence,
+    Expression<String>? extractionStatus,
+    Expression<String>? scriptCode,
     Expression<String>? bboxJson,
     Expression<String>? originTier,
     Expression<DateTime>? updatedAt,
@@ -8387,10 +8632,16 @@ class ExtractedDeclarationsCompanion
       if (id != null) 'id': id,
       if (inspectionId != null) 'inspection_id': inspectionId,
       if (ocrExtractionId != null) 'ocr_extraction_id': ocrExtractionId,
+      if (sourceImageId != null) 'source_image_id': sourceImageId,
       if (fieldKey != null) 'field_key': fieldKey,
       if (extractedValue != null) 'extracted_value': extractedValue,
       if (correctedValue != null) 'corrected_value': correctedValue,
       if (confidence != null) 'confidence': confidence,
+      if (ocrConfidence != null) 'ocr_confidence': ocrConfidence,
+      if (fieldExtractionConfidence != null)
+        'field_extraction_confidence': fieldExtractionConfidence,
+      if (extractionStatus != null) 'extraction_status': extractionStatus,
+      if (scriptCode != null) 'script_code': scriptCode,
       if (bboxJson != null) 'bbox_json': bboxJson,
       if (originTier != null) 'origin_tier': originTier,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -8402,10 +8653,15 @@ class ExtractedDeclarationsCompanion
     Value<String>? id,
     Value<String>? inspectionId,
     Value<String?>? ocrExtractionId,
+    Value<String?>? sourceImageId,
     Value<String>? fieldKey,
     Value<String>? extractedValue,
     Value<String?>? correctedValue,
     Value<double>? confidence,
+    Value<double?>? ocrConfidence,
+    Value<double?>? fieldExtractionConfidence,
+    Value<String>? extractionStatus,
+    Value<String?>? scriptCode,
     Value<String>? bboxJson,
     Value<String>? originTier,
     Value<DateTime>? updatedAt,
@@ -8415,10 +8671,16 @@ class ExtractedDeclarationsCompanion
       id: id ?? this.id,
       inspectionId: inspectionId ?? this.inspectionId,
       ocrExtractionId: ocrExtractionId ?? this.ocrExtractionId,
+      sourceImageId: sourceImageId ?? this.sourceImageId,
       fieldKey: fieldKey ?? this.fieldKey,
       extractedValue: extractedValue ?? this.extractedValue,
       correctedValue: correctedValue ?? this.correctedValue,
       confidence: confidence ?? this.confidence,
+      ocrConfidence: ocrConfidence ?? this.ocrConfidence,
+      fieldExtractionConfidence:
+          fieldExtractionConfidence ?? this.fieldExtractionConfidence,
+      extractionStatus: extractionStatus ?? this.extractionStatus,
+      scriptCode: scriptCode ?? this.scriptCode,
       bboxJson: bboxJson ?? this.bboxJson,
       originTier: originTier ?? this.originTier,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -8438,6 +8700,9 @@ class ExtractedDeclarationsCompanion
     if (ocrExtractionId.present) {
       map['ocr_extraction_id'] = Variable<String>(ocrExtractionId.value);
     }
+    if (sourceImageId.present) {
+      map['source_image_id'] = Variable<String>(sourceImageId.value);
+    }
     if (fieldKey.present) {
       map['field_key'] = Variable<String>(fieldKey.value);
     }
@@ -8449,6 +8714,20 @@ class ExtractedDeclarationsCompanion
     }
     if (confidence.present) {
       map['confidence'] = Variable<double>(confidence.value);
+    }
+    if (ocrConfidence.present) {
+      map['ocr_confidence'] = Variable<double>(ocrConfidence.value);
+    }
+    if (fieldExtractionConfidence.present) {
+      map['field_extraction_confidence'] = Variable<double>(
+        fieldExtractionConfidence.value,
+      );
+    }
+    if (extractionStatus.present) {
+      map['extraction_status'] = Variable<String>(extractionStatus.value);
+    }
+    if (scriptCode.present) {
+      map['script_code'] = Variable<String>(scriptCode.value);
     }
     if (bboxJson.present) {
       map['bbox_json'] = Variable<String>(bboxJson.value);
@@ -8471,10 +8750,15 @@ class ExtractedDeclarationsCompanion
           ..write('id: $id, ')
           ..write('inspectionId: $inspectionId, ')
           ..write('ocrExtractionId: $ocrExtractionId, ')
+          ..write('sourceImageId: $sourceImageId, ')
           ..write('fieldKey: $fieldKey, ')
           ..write('extractedValue: $extractedValue, ')
           ..write('correctedValue: $correctedValue, ')
           ..write('confidence: $confidence, ')
+          ..write('ocrConfidence: $ocrConfidence, ')
+          ..write('fieldExtractionConfidence: $fieldExtractionConfidence, ')
+          ..write('extractionStatus: $extractionStatus, ')
+          ..write('scriptCode: $scriptCode, ')
           ..write('bboxJson: $bboxJson, ')
           ..write('originTier: $originTier, ')
           ..write('updatedAt: $updatedAt, ')
@@ -13712,6 +13996,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     WritePropagation(
       on: TableUpdateQuery.onTableName(
         'ocr_extractions',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('extracted_declarations', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'inspection_images',
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('extracted_declarations', kind: UpdateKind.update)],
@@ -21078,6 +21369,32 @@ final class $$InspectionImagesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<
+    $ExtractedDeclarationsTable,
+    List<ExtractedDeclaration>
+  >
+  _extractedDeclarationsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.extractedDeclarations,
+        aliasName:
+            'inspection_images__id__extracted_declarations__source_image_id',
+      );
+
+  $$ExtractedDeclarationsTableProcessedTableManager
+  get extractedDeclarationsRefs {
+    final manager = $$ExtractedDeclarationsTableTableManager(
+      $_db,
+      $_db.extractedDeclarations,
+    ).filter((f) => f.sourceImageId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _extractedDeclarationsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$InspectionImagesTableFilterComposer
@@ -21179,6 +21496,32 @@ class $$InspectionImagesTableFilterComposer
                 $removeJoinBuilderFromRootComposer,
           ),
     );
+    return f(composer);
+  }
+
+  Expression<bool> extractedDeclarationsRefs(
+    Expression<bool> Function($$ExtractedDeclarationsTableFilterComposer f) f,
+  ) {
+    final $$ExtractedDeclarationsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.extractedDeclarations,
+          getReferencedColumn: (t) => t.sourceImageId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ExtractedDeclarationsTableFilterComposer(
+                $db: $db,
+                $table: $db.extractedDeclarations,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
     return f(composer);
   }
 }
@@ -21352,6 +21695,32 @@ class $$InspectionImagesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> extractedDeclarationsRefs<T extends Object>(
+    Expression<T> Function($$ExtractedDeclarationsTableAnnotationComposer a) f,
+  ) {
+    final $$ExtractedDeclarationsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.extractedDeclarations,
+          getReferencedColumn: (t) => t.sourceImageId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ExtractedDeclarationsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.extractedDeclarations,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$InspectionImagesTableTableManager
@@ -21367,7 +21736,11 @@ class $$InspectionImagesTableTableManager
           $$InspectionImagesTableUpdateCompanionBuilder,
           (InspectionImage, $$InspectionImagesTableReferences),
           InspectionImage,
-          PrefetchHooks Function({bool inspectionId, bool ocrExtractionsRefs})
+          PrefetchHooks Function({
+            bool inspectionId,
+            bool ocrExtractionsRefs,
+            bool extractedDeclarationsRefs,
+          })
         > {
   $$InspectionImagesTableTableManager(
     _$AppDatabase db,
@@ -21443,11 +21816,16 @@ class $$InspectionImagesTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({inspectionId = false, ocrExtractionsRefs = false}) {
+              ({
+                inspectionId = false,
+                ocrExtractionsRefs = false,
+                extractedDeclarationsRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (ocrExtractionsRefs) db.ocrExtractions,
+                    if (extractedDeclarationsRefs) db.extractedDeclarations,
                   ],
                   addJoins:
                       <
@@ -21501,6 +21879,26 @@ class $$InspectionImagesTableTableManager
                           referencedColumn: 'inspection_image_id',
                           typedResults: items,
                         ),
+                      if (extractedDeclarationsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          InspectionImage,
+                          $InspectionImagesTable,
+                          ExtractedDeclaration,
+                          $ExtractedDeclarationsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$InspectionImagesTableReferences
+                              ._extractedDeclarationsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$InspectionImagesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).extractedDeclarationsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'source_image_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -21521,7 +21919,11 @@ typedef $$InspectionImagesTableProcessedTableManager =
       $$InspectionImagesTableUpdateCompanionBuilder,
       (InspectionImage, $$InspectionImagesTableReferences),
       InspectionImage,
-      PrefetchHooks Function({bool inspectionId, bool ocrExtractionsRefs})
+      PrefetchHooks Function({
+        bool inspectionId,
+        bool ocrExtractionsRefs,
+        bool extractedDeclarationsRefs,
+      })
     >;
 typedef $$OcrExtractionsTableCreateCompanionBuilder =
     OcrExtractionsCompanion Function({
@@ -22010,10 +22412,15 @@ typedef $$ExtractedDeclarationsTableCreateCompanionBuilder =
       required String id,
       required String inspectionId,
       Value<String?> ocrExtractionId,
+      Value<String?> sourceImageId,
       required String fieldKey,
       required String extractedValue,
       Value<String?> correctedValue,
       required double confidence,
+      Value<double?> ocrConfidence,
+      Value<double?> fieldExtractionConfidence,
+      Value<String> extractionStatus,
+      Value<String?> scriptCode,
       required String bboxJson,
       Value<String> originTier,
       required DateTime updatedAt,
@@ -22024,10 +22431,15 @@ typedef $$ExtractedDeclarationsTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> inspectionId,
       Value<String?> ocrExtractionId,
+      Value<String?> sourceImageId,
       Value<String> fieldKey,
       Value<String> extractedValue,
       Value<String?> correctedValue,
       Value<double> confidence,
+      Value<double?> ocrConfidence,
+      Value<double?> fieldExtractionConfidence,
+      Value<String> extractionStatus,
+      Value<String?> scriptCode,
       Value<String> bboxJson,
       Value<String> originTier,
       Value<DateTime> updatedAt,
@@ -22078,6 +22490,25 @@ final class $$ExtractedDeclarationsTableReferences
       $_db.ocrExtractions,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_ocrExtractionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $InspectionImagesTable _sourceImageIdTable(_$AppDatabase db) =>
+      db.inspectionImages.createAlias(
+        'extracted_declarations__source_image_id__inspection_images__id',
+      );
+
+  $$InspectionImagesTableProcessedTableManager? get sourceImageId {
+    final $_column = $_itemColumn<String>('source_image_id');
+    if ($_column == null) return null;
+    final manager = $$InspectionImagesTableTableManager(
+      $_db,
+      $_db.inspectionImages,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_sourceImageIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -22141,6 +22572,26 @@ class $$ExtractedDeclarationsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<double> get ocrConfidence => $composableBuilder(
+    column: $table.ocrConfidence,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get fieldExtractionConfidence => $composableBuilder(
+    column: $table.fieldExtractionConfidence,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get extractionStatus => $composableBuilder(
+    column: $table.extractionStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get scriptCode => $composableBuilder(
+    column: $table.scriptCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get bboxJson => $composableBuilder(
     column: $table.bboxJson,
     builder: (column) => ColumnFilters(column),
@@ -22193,6 +22644,29 @@ class $$ExtractedDeclarationsTableFilterComposer
           }) => $$OcrExtractionsTableFilterComposer(
             $db: $db,
             $table: $db.ocrExtractions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$InspectionImagesTableFilterComposer get sourceImageId {
+    final $$InspectionImagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sourceImageId,
+      referencedTable: $db.inspectionImages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InspectionImagesTableFilterComposer(
+            $db: $db,
+            $table: $db.inspectionImages,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -22262,6 +22736,26 @@ class $$ExtractedDeclarationsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get ocrConfidence => $composableBuilder(
+    column: $table.ocrConfidence,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get fieldExtractionConfidence => $composableBuilder(
+    column: $table.fieldExtractionConfidence,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get extractionStatus => $composableBuilder(
+    column: $table.extractionStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get scriptCode => $composableBuilder(
+    column: $table.scriptCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get bboxJson => $composableBuilder(
     column: $table.bboxJson,
     builder: (column) => ColumnOrderings(column),
@@ -22322,6 +22816,29 @@ class $$ExtractedDeclarationsTableOrderingComposer
     );
     return composer;
   }
+
+  $$InspectionImagesTableOrderingComposer get sourceImageId {
+    final $$InspectionImagesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sourceImageId,
+      referencedTable: $db.inspectionImages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InspectionImagesTableOrderingComposer(
+            $db: $db,
+            $table: $db.inspectionImages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$ExtractedDeclarationsTableAnnotationComposer
@@ -22351,6 +22868,26 @@ class $$ExtractedDeclarationsTableAnnotationComposer
 
   GeneratedColumn<double> get confidence => $composableBuilder(
     column: $table.confidence,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get ocrConfidence => $composableBuilder(
+    column: $table.ocrConfidence,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get fieldExtractionConfidence => $composableBuilder(
+    column: $table.fieldExtractionConfidence,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get extractionStatus => $composableBuilder(
+    column: $table.extractionStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get scriptCode => $composableBuilder(
+    column: $table.scriptCode,
     builder: (column) => column,
   );
 
@@ -22411,6 +22948,29 @@ class $$ExtractedDeclarationsTableAnnotationComposer
     return composer;
   }
 
+  $$InspectionImagesTableAnnotationComposer get sourceImageId {
+    final $$InspectionImagesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sourceImageId,
+      referencedTable: $db.inspectionImages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$InspectionImagesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.inspectionImages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   Expression<T> validationResultsRefs<T extends Object>(
     Expression<T> Function($$ValidationResultsTableAnnotationComposer a) f,
   ) {
@@ -22454,6 +23014,7 @@ class $$ExtractedDeclarationsTableTableManager
           PrefetchHooks Function({
             bool inspectionId,
             bool ocrExtractionId,
+            bool sourceImageId,
             bool validationResultsRefs,
           })
         > {
@@ -22484,10 +23045,15 @@ class $$ExtractedDeclarationsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> inspectionId = const Value.absent(),
                 Value<String?> ocrExtractionId = const Value.absent(),
+                Value<String?> sourceImageId = const Value.absent(),
                 Value<String> fieldKey = const Value.absent(),
                 Value<String> extractedValue = const Value.absent(),
                 Value<String?> correctedValue = const Value.absent(),
                 Value<double> confidence = const Value.absent(),
+                Value<double?> ocrConfidence = const Value.absent(),
+                Value<double?> fieldExtractionConfidence = const Value.absent(),
+                Value<String> extractionStatus = const Value.absent(),
+                Value<String?> scriptCode = const Value.absent(),
                 Value<String> bboxJson = const Value.absent(),
                 Value<String> originTier = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -22496,10 +23062,15 @@ class $$ExtractedDeclarationsTableTableManager
                 id: id,
                 inspectionId: inspectionId,
                 ocrExtractionId: ocrExtractionId,
+                sourceImageId: sourceImageId,
                 fieldKey: fieldKey,
                 extractedValue: extractedValue,
                 correctedValue: correctedValue,
                 confidence: confidence,
+                ocrConfidence: ocrConfidence,
+                fieldExtractionConfidence: fieldExtractionConfidence,
+                extractionStatus: extractionStatus,
+                scriptCode: scriptCode,
                 bboxJson: bboxJson,
                 originTier: originTier,
                 updatedAt: updatedAt,
@@ -22510,10 +23081,15 @@ class $$ExtractedDeclarationsTableTableManager
                 required String id,
                 required String inspectionId,
                 Value<String?> ocrExtractionId = const Value.absent(),
+                Value<String?> sourceImageId = const Value.absent(),
                 required String fieldKey,
                 required String extractedValue,
                 Value<String?> correctedValue = const Value.absent(),
                 required double confidence,
+                Value<double?> ocrConfidence = const Value.absent(),
+                Value<double?> fieldExtractionConfidence = const Value.absent(),
+                Value<String> extractionStatus = const Value.absent(),
+                Value<String?> scriptCode = const Value.absent(),
                 required String bboxJson,
                 Value<String> originTier = const Value.absent(),
                 required DateTime updatedAt,
@@ -22522,10 +23098,15 @@ class $$ExtractedDeclarationsTableTableManager
                 id: id,
                 inspectionId: inspectionId,
                 ocrExtractionId: ocrExtractionId,
+                sourceImageId: sourceImageId,
                 fieldKey: fieldKey,
                 extractedValue: extractedValue,
                 correctedValue: correctedValue,
                 confidence: confidence,
+                ocrConfidence: ocrConfidence,
+                fieldExtractionConfidence: fieldExtractionConfidence,
+                extractionStatus: extractionStatus,
+                scriptCode: scriptCode,
                 bboxJson: bboxJson,
                 originTier: originTier,
                 updatedAt: updatedAt,
@@ -22546,6 +23127,7 @@ class $$ExtractedDeclarationsTableTableManager
               ({
                 inspectionId = false,
                 ocrExtractionId = false,
+                sourceImageId = false,
                 validationResultsRefs = false,
               }) {
                 return PrefetchHooks(
@@ -22592,6 +23174,19 @@ class $$ExtractedDeclarationsTableTableManager
                             referencedColumn:
                                 $$ExtractedDeclarationsTableReferences
                                     ._ocrExtractionIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+                        if (sourceImageId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.sourceImageId,
+                            referencedTable:
+                                $$ExtractedDeclarationsTableReferences
+                                    ._sourceImageIdTable(db),
+                            referencedColumn:
+                                $$ExtractedDeclarationsTableReferences
+                                    ._sourceImageIdTable(db)
                                     .id,
                           ) as T;
                         }
@@ -22644,6 +23239,7 @@ typedef $$ExtractedDeclarationsTableProcessedTableManager =
       PrefetchHooks Function({
         bool inspectionId,
         bool ocrExtractionId,
+        bool sourceImageId,
         bool validationResultsRefs,
       })
     >;

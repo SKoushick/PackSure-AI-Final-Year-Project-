@@ -265,10 +265,18 @@ class ExtractedDeclarations extends Table {
   TextColumn get ocrExtractionId => text()
       .nullable()
       .references(OcrExtractions, #id, onDelete: KeyAction.setNull)();
+  TextColumn get sourceImageId => text()
+      .nullable()
+      .references(InspectionImages, #id, onDelete: KeyAction.setNull)();
   TextColumn get fieldKey => text()();
   TextColumn get extractedValue => text()();
   TextColumn get correctedValue => text().nullable()();
   RealColumn get confidence => real()();
+  RealColumn get ocrConfidence => real().nullable()();
+  RealColumn get fieldExtractionConfidence => real().nullable()();
+  TextColumn get extractionStatus =>
+      text().withDefault(const Constant('MANUAL_REVIEW_REQUIRED'))();
+  TextColumn get scriptCode => text().nullable()();
   TextColumn get bboxJson => text()();
   TextColumn get originTier =>
       text().withDefault(const Constant('AI_SUGGESTION'))();

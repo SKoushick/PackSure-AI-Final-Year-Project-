@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../features/ocr/domain/ocr_models.dart';
 import '../database/app_database.dart';
 import '../storage/app_file_storage.dart';
 
@@ -369,10 +370,81 @@ class OcrRepository {
     });
   }
 
+  Future<OcrExtraction?> getLatestExtractionForImage({
+    required String inspectionImageId,
+    required String engineName,
+  }) {
+    return (db.select(db.ocrExtractions)
+          ..where(
+            (t) =>
+                t.inspectionImageId.equals(inspectionImageId) &
+                t.engineName.equals(engineName),
+          )
+          ..orderBy([(t) => OrderingTerm.desc(t.extractedAt)])
+          ..limit(1))
+        .getSingleOrNull();
+  }
+
+  Future<String> saveOcrExtractionRecord({
+    required String inspectionImageId,
+    required OcrRecognitionResult result,
+  }) async {
+    final extractionId = _uuid.v4();
+    await db.into(db.ocrExtractions).insert(
+          OcrExtractionsCompanion.insert(
+            id: extractionId,
+            inspectionImageId: inspectionImageId,
+            engineName: result.engineName,
+            rawPayloadJson: jsonEncode(result.toRawPayloadJson()),
+            meanConfidence: Value(result.meanOcrConfidence),
+            processingMs: Value(result.processingMs),
+            extractedAt: DateTime.now().toUtc(),
+          ),
+        );
+    return extractionId;
+  }
+
+  Future<void> saveCandidateDeclarations({
+    required String inspectionId,
+    required Map<String, String> extractionIdByImageId,
+    required List<CandidateDeclaration> candidates,
+  }) async {
+    final now = DateTime.now().toUtc();
+    await db.transaction(() async {
+      await (db.delete(db.extractedDeclarations)
+            ..where((t) => t.inspectionId.equals(inspectionId)))
+          .go();
+
+      for (final c in candidates) {
+        final extId =
+            c.sourceImageId != null ? extractionIdByImageId[c.sourceImageId!] : null;
+        await db.into(db.extractedDeclarations).insert(
+              ExtractedDeclarationsCompanion.insert(
+                id: _uuid.v4(),
+                inspectionId: inspectionId,
+                ocrExtractionId: Value(extId),
+                sourceImageId: Value(c.sourceImageId),
+                fieldKey: c.fieldKey,
+                extractedValue: c.extractedValue,
+                confidence: c.ocrConfidence ?? c.fieldExtractionConfidence,
+                ocrConfidence: Value(c.ocrConfidence),
+                fieldExtractionConfidence: Value(c.fieldExtractionConfidence),
+                extractionStatus: Value(c.status.dbValue),
+                scriptCode: Value(c.scriptCode),
+                bboxJson: jsonEncode(c.boundingBox?.toJson() ?? {}),
+                originTier: const Value('AI_SUGGESTION'),
+                updatedAt: now,
+              ),
+            );
+      }
+    });
+  }
+
   Future<void> updateDeclarationValue({
     required String declarationId,
     required String correctedValue,
     required String originTier, // USER_CORRECTION | INSPECTOR_CONFIRMED
+    String? extractionStatus,
   }) async {
     await (db.update(db.extractedDeclarations)
           ..where((t) => t.id.equals(declarationId)))
@@ -380,9 +452,22 @@ class OcrRepository {
       ExtractedDeclarationsCompanion(
         correctedValue: Value(correctedValue),
         originTier: Value(originTier),
+        extractionStatus: extractionStatus != null
+            ? Value(extractionStatus)
+            : const Value.absent(),
         updatedAt: Value(DateTime.now().toUtc()),
       ),
     );
+  }
+
+  Future<List<OcrExtraction>> getExtractionsForInspectionImages(
+    List<String> imageIds,
+  ) {
+    if (imageIds.isEmpty) return Future.value(const []);
+    return (db.select(db.ocrExtractions)
+          ..where((t) => t.inspectionImageId.isIn(imageIds))
+          ..orderBy([(t) => OrderingTerm.desc(t.extractedAt)]))
+        .get();
   }
 
   Future<List<ExtractedDeclaration>> getDeclarationsForInspection(
