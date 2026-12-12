@@ -71,7 +71,8 @@ class ImageQualityService {
   static ImageQualityReport _analyzeImageBytes(Uint8List bytes) {
     final img.Image? decoded;
     try {
-      decoded = img.decodeImage(bytes);
+      final raw = img.decodeImage(bytes);
+      decoded = raw != null ? img.bakeOrientation(raw) : null;
     } catch (_) {
       return const ImageQualityReport(
         verdict: ImageQualityVerdict.unableToAssess,

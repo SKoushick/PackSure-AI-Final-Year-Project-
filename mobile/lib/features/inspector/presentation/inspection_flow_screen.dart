@@ -87,10 +87,11 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
   List<ExtractedDeclaration> _declarations = [];
   String _inspectorDecision = 'PENDING_REVIEW';
   final _rationaleCtrl = TextEditingController();
-  final _declaredQtyCtrl = TextEditingController(text: '200');
+  final _declaredQtyCtrl = TextEditingController();
   String _declaredUnit = 'g';
-  final _weightCtrl = TextEditingController(text: '198.6');
-  final _scaleCtrl = TextEditingController(text: 'Mettler-Cal-IND-402');
+  final _weightCtrl = TextEditingController();
+  String _measuredUnit = 'g';
+  final _scaleCtrl = TextEditingController();
   final _weightRemarksCtrl = TextEditingController();
 
   static const _categories = [
@@ -594,6 +595,14 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
     if (!mounted) return;
     setState(() {
       _bundleEvaluation = evaluation;
+      if (parsedQty != null) {
+        _declaredQtyCtrl.text = '${parsedQty.value}';
+        final u = parsedQty.unit.toLowerCase();
+        if (u == 'kg' || u == 'g' || u == 'ml' || u == 'l') {
+          _declaredUnit = u == 'l' ? 'L' : u;
+          _measuredUnit = _declaredUnit;
+        }
+      }
       _step = 4;
     });
   }
@@ -638,6 +647,15 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
     _toast('Decision saved: $newStatus');
   }
 
+  bool _areUnitsCompatible(String a, String b) {
+    const mass = {'g', 'kg'};
+    const vol = {'ml', 'l'};
+    final la = a.toLowerCase();
+    final lb = b.toLowerCase();
+    return (mass.contains(la) && mass.contains(lb)) ||
+        (vol.contains(la) && vol.contains(lb));
+  }
+
   Future<void> _finalizeAndGenerateReport() async {
     if (!_hasFrontAndBack) {
       _toast('Front and Back package images are required before finalization.');
@@ -647,32 +665,42 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
       _toast('Run Legal Validation (Step 5) before finalization.');
       return;
     }
-    final declared = double.tryParse(_declaredQtyCtrl.text.trim());
-    final measured = double.tryParse(_weightCtrl.text.trim());
-    if (declared == null || !declared.isFinite || declared <= 0) {
-      _toast('Enter a valid positive declared net quantity');
-      return;
-    }
-    if (measured == null || !measured.isFinite || measured <= 0) {
-      _toast('Enter a valid positive measured weight');
-      return;
-    }
-
     final inspRepo = ref.read(inspectionRepoProvider);
-    await inspRepo.saveWeightVerification(
-      inspectionId: _inspectionId!,
-      declaredQtyValue: declared,
-      declaredQtyUnit: _declaredUnit,
-      measuredWeightValue: measured,
-      measuredUnit: _declaredUnit,
-      scaleIdentifier: _scaleCtrl.text.trim().isEmpty
-          ? 'Unverified Scale'
-          : _scaleCtrl.text.trim(),
-      remarks: _weightRemarksCtrl.text.trim().isEmpty
-          ? null
-          : _weightRemarksCtrl.text.trim(),
-      legalBasisStatus: 'MANUAL_REVIEW_REQUIRED',
-    );
+    final rawMeasured = _weightCtrl.text.trim();
+    if (rawMeasured.isNotEmpty) {
+      final declared = double.tryParse(_declaredQtyCtrl.text.trim());
+      final measured = double.tryParse(rawMeasured);
+      if (declared == null || !declared.isFinite || declared <= 0) {
+        _toast('Enter a valid positive declared net quantity');
+        return;
+      }
+      if (measured == null || !measured.isFinite || measured <= 0) {
+        _toast('Enter a valid positive measured weight');
+        return;
+      }
+      if (!_areUnitsCompatible(_declaredUnit, _measuredUnit)) {
+        _toast(
+          'Incompatible units: declared "$_declaredUnit" vs measured "$_measuredUnit".',
+        );
+        return;
+      }
+      await inspRepo.saveWeightVerification(
+        inspectionId: _inspectionId!,
+        declaredQtyValue: declared,
+        declaredQtyUnit: _declaredUnit,
+        measuredWeightValue: measured,
+        measuredUnit: _measuredUnit,
+        scaleIdentifier: _scaleCtrl.text.trim().isEmpty
+            ? 'Unverified Scale'
+            : _scaleCtrl.text.trim(),
+        remarks: _weightRemarksCtrl.text.trim().isEmpty
+            ? null
+            : _weightRemarksCtrl.text.trim(),
+        legalBasisStatus: 'MANUAL_REVIEW_REQUIRED',
+      );
+    } else if (_inspectorDecision == 'PENDING_REVIEW') {
+      setState(() => _inspectorDecision = 'MANUAL_REVIEW_REQUIRED');
+    }
 
     final executedResults =
         _bundleEvaluation?.results.where((r) => r.executed).toList() ??
@@ -1473,13 +1501,35 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
           ],
         ),
         const SizedBox(height: 10),
-        TextField(
-          controller: _weightCtrl,
-          keyboardType: TextInputType.number,
-          decoration: InputDecoration(
-            labelText: 'Measured Weight ($_declaredUnit)',
-            border: const OutlineInputBorder(),
-          ),
+        Row(
+          children: [
+            Expanded(
+              flex: 2,
+              child: TextField(
+                controller: _weightCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Actual Measured Qty (optional)',
+                  hintText: 'Leave blank for MANUAL_REVIEW_REQUIRED',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: DropdownButtonFormField<String>(
+                initialValue: _measuredUnit,
+                decoration: const InputDecoration(
+                  labelText: 'Unit',
+                  border: OutlineInputBorder(),
+                ),
+                items: const ['g', 'kg', 'ml', 'L']
+                    .map((u) => DropdownMenuItem(value: u, child: Text(u)))
+                    .toList(),
+                onChanged: (v) => setState(() => _measuredUnit = v ?? 'g'),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 10),
         TextField(
