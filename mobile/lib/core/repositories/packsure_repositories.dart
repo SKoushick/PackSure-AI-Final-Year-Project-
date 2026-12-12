@@ -899,6 +899,8 @@ class ReportRepository {
     required InspectionPdfGenerator generator,
     String reportStatus = 'FINALIZED',
     String appVersion = '1.0.0+1',
+    String? replayReason,
+    List<String> unavailableHistoricalRules = const [],
   }) async {
     final inspection = await (db.select(
       db.inspections,
@@ -1022,6 +1024,8 @@ class ReportRepository {
       weightVerifications: weights,
       auditLogs: auditLogs,
       locationText: locationText,
+      replayReason: replayReason,
+      unavailableHistoricalRules: unavailableHistoricalRules,
     );
 
     final pdfBytes = await generator.buildPdf(payload);

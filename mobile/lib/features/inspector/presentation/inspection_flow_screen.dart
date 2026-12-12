@@ -533,27 +533,30 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
     final executedResults =
         _bundleEvaluation?.results.where((r) => r.executed).toList() ??
         const [];
+    final catalogByVersion = {
+      for (final rule in VerifiedRuleCatalog.allRules) rule.versionId: rule,
+    };
     final ruleSnapshot = executedResults.isNotEmpty
-        ? executedResults
-              .map(
-                (r) => {
-                  'ruleId': r.ruleId,
-                  'ruleCode': r.ruleCode,
-                  'clauseReference': r.clauseReference,
-                  'versionId': r.versionId,
-                  'versionTag': r.versionTag,
-                  'sourceReference': r.sourceReference,
-                  'effectiveFrom': r.effectiveFrom,
-                  'effectiveTo': r.effectiveTo,
-                  'verificationStatus': r.verificationStatus.code,
-                  'approvalStatus': r.approvalStatus.code,
-                  'referenceDate': r.referenceDate,
-                  'evaluatedAtUtc': r.evaluatedAtUtc.toIso8601String(),
-                  'status': r.status.code,
-                  'executed': true,
-                },
-              )
-              .toList()
+        ? executedResults.map((r) {
+            final fullDef = catalogByVersion[r.versionId]?.toSnapshotJson();
+            return {
+              ...?fullDef,
+              'ruleId': r.ruleId,
+              'ruleCode': r.ruleCode,
+              'clauseReference': r.clauseReference,
+              'versionId': r.versionId,
+              'versionTag': r.versionTag,
+              'sourceReference': r.sourceReference,
+              'effectiveFrom': r.effectiveFrom,
+              'effectiveTo': r.effectiveTo,
+              'verificationStatus': r.verificationStatus.code,
+              'approvalStatus': r.approvalStatus.code,
+              'referenceDate': r.referenceDate,
+              'evaluatedAtUtc': r.evaluatedAtUtc.toIso8601String(),
+              'status': r.status.code,
+              'executed': true,
+            };
+          }).toList()
         : VerifiedRuleCatalog.eligibleRules
               .map((r) => r.toSnapshotJson())
               .toList();

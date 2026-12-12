@@ -86,6 +86,32 @@ class LegalRuleApplicability {
     }
     return true;
   }
+
+  Map<String, dynamic> toJson() => {
+    'productCategories': productCategories.toList(),
+    'excludedCategories': excludedCategories.toList(),
+    'packageTypes': packageTypes.toList(),
+    'saleChannels': saleChannels.toList(),
+    'requiresImported': requiresImported,
+  };
+
+  factory LegalRuleApplicability.fromJson(Map<String, dynamic> json) {
+    Set<String> readSet(String key) {
+      final raw = json[key];
+      if (raw is List) {
+        return raw.map((e) => e.toString()).toSet();
+      }
+      return const {};
+    }
+
+    return LegalRuleApplicability(
+      productCategories: readSet('productCategories'),
+      excludedCategories: readSet('excludedCategories'),
+      packageTypes: readSet('packageTypes'),
+      saleChannels: readSet('saleChannels'),
+      requiresImported: json['requiresImported'] == true,
+    );
+  }
 }
 
 class LegalRuleDefinition {
@@ -144,17 +170,81 @@ class LegalRuleVersionRecord {
   Map<String, dynamic> toSnapshotJson() => {
     'ruleId': definition.ruleId,
     'ruleCode': definition.ruleCode,
+    'actOrRuleName': definition.actOrRuleName,
     'clauseReference': definition.clauseReference,
-    'versionId': versionId,
-    'versionTag': versionTag,
+    'requiredDeclarationField': definition.requiredDeclarationField,
     'sourceId': definition.sourceId,
     'sourceReference': definition.sourceReference,
+    'isAdvisoryOnly': definition.isAdvisoryOnly,
+    'versionId': versionId,
+    'versionTag': versionTag,
     'effectiveFrom': effectiveFrom,
     'effectiveTo': effectiveTo,
     'verificationStatus': verificationStatus.code,
     'approvalStatus': approvalStatus.code,
+    'applicability': applicability.toJson(),
+    'exemptionsDescription': exemptionsDescription,
+    'requirementText': requirementText,
     'sha256Hash': sha256Hash,
   };
+
+  /// Reconstructs a complete historical rule definition from a snapshot JSON
+  /// map. Returns null if the snapshot only contains partial legacy metadata
+  /// (so callers can either look up the exact catalog version or report
+  /// `HISTORICAL_VERSION_UNAVAILABLE`).
+  static LegalRuleVersionRecord? tryFromSnapshotJson(
+    Map<String, dynamic> json,
+  ) {
+    final ruleId = json['ruleId']?.toString();
+    final ruleCode = json['ruleCode']?.toString();
+    final versionId = json['versionId']?.toString();
+    final requirementText = json['requirementText']?.toString();
+    final sha256Hash = json['sha256Hash']?.toString();
+    final appRaw = json['applicability'];
+    if (ruleId == null ||
+        ruleId.isEmpty ||
+        ruleCode == null ||
+        ruleCode.isEmpty ||
+        versionId == null ||
+        versionId.isEmpty ||
+        requirementText == null ||
+        requirementText.isEmpty ||
+        sha256Hash == null ||
+        sha256Hash.isEmpty ||
+        appRaw is! Map<String, dynamic>) {
+      return null;
+    }
+
+    return LegalRuleVersionRecord(
+      definition: LegalRuleDefinition(
+        ruleId: ruleId,
+        ruleCode: ruleCode,
+        actOrRuleName:
+            json['actOrRuleName']?.toString() ??
+            'Legal Metrology (Packaged Commodities) Rules, 2011',
+        clauseReference: json['clauseReference']?.toString() ?? '',
+        requiredDeclarationField:
+            json['requiredDeclarationField']?.toString() ?? '',
+        sourceId: json['sourceId']?.toString() ?? '',
+        sourceReference: json['sourceReference']?.toString() ?? '',
+        isAdvisoryOnly: json['isAdvisoryOnly'] == true,
+      ),
+      versionId: versionId,
+      versionTag: json['versionTag']?.toString() ?? versionId,
+      effectiveFrom: json['effectiveFrom']?.toString() ?? '',
+      effectiveTo: json['effectiveTo']?.toString(),
+      verificationStatus: LegalVerificationStatus.fromCode(
+        json['verificationStatus']?.toString() ?? '',
+      ),
+      approvalStatus: LegalApprovalStatus.fromCode(
+        json['approvalStatus']?.toString() ?? '',
+      ),
+      applicability: LegalRuleApplicability.fromJson(appRaw),
+      exemptionsDescription: json['exemptionsDescription']?.toString() ?? '',
+      requirementText: requirementText,
+      sha256Hash: sha256Hash,
+    );
+  }
 }
 
 class LegalEvidenceReference {

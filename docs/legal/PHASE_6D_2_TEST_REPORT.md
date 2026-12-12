@@ -13,8 +13,8 @@
 | Code Formatting | `dart format lib\features\inspector test\phase6d2_viewer_replay_test.dart` | **Passed** | 7 files checked, 1 formatted (`historical_replay_screen.dart`) |
 | Drift Codegen | `dart run build_runner build --delete-conflicting-outputs` | **Passed** | Wrote 14 outputs; 0 errors (schema stayed at v5) |
 | Static Analysis | `flutter analyze` | **Passed** | `No issues found!` |
-| Full Test Suite | `flutter test` | **Passed (49/49)** | Includes 46 prior tests + 3 new Phase 6D-2 tests (`phase6d2_viewer_replay_test.dart`) |
-| Debug APK Build | `flutter build apk --debug` | **Passed** | Built `build\app\outputs\flutter-apk\app-debug.apk` (143.9s) |
+| Full Test Suite | `flutter test` | **Passed (50/50)** | Includes 46 prior tests + 4 Phase 6D-2 tests (`phase6d2_viewer_replay_test.dart`) |
+| Debug APK Build | `flutter build apk --debug` | **Passed** | Built `build\app\outputs\flutter-apk\app-debug.apk` (81.0s) |
 | Device Check | `adb devices` | **No device attached** | `List of devices attached` empty |
 
 ---

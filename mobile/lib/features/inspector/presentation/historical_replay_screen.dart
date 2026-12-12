@@ -96,7 +96,7 @@ class _HistoricalReplayScreenState
     }
   }
 
-  Future<void> _generateReplayPdf() async {
+  Future<void> _generateReplayPdf(HistoricalReplayPreview preview) async {
     final reason = _reasonCtrl.text.trim();
     if (reason.length < 5) {
       _toast('Enter an explicit replay reason (min 5 chars) for Replay PDF.');
@@ -110,6 +110,7 @@ class _HistoricalReplayScreenState
             inspectionId: widget.inspection.id,
             inspectorId: 'demo-inspector-1',
             replayReason: reason,
+            unavailableHistoricalRules: preview.missingRuleVersions,
           );
       if (!mounted) return;
       _toast(
@@ -215,7 +216,7 @@ class _HistoricalReplayScreenState
                   const SizedBox(width: 8),
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: _isSaving ? null : _generateReplayPdf,
+                      onPressed: _isSaving ? null : () => _generateReplayPdf(p),
                       child: const Text('Generate Replay PDF'),
                     ),
                   ),

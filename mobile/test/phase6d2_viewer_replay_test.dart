@@ -7,7 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:packsure_ai/core/database/app_database.dart';
 import 'package:packsure_ai/core/legal_engine/legal_rule_engine_service.dart';
 import 'package:packsure_ai/core/legal_engine/legal_rule_models.dart';
+import 'package:packsure_ai/core/legal_engine/verified_rule_catalog.dart';
 import 'package:packsure_ai/core/repositories/packsure_repositories.dart';
+import 'package:packsure_ai/core/security/local_access_controller.dart';
 import 'package:packsure_ai/core/storage/app_file_storage.dart';
 import 'package:packsure_ai/features/inspector/domain/historical_replay_service.dart';
 import 'package:packsure_ai/features/inspector/presentation/historical_replay_screen.dart';
@@ -228,11 +230,114 @@ void main() {
         inspectionId: inspId,
         inspectorId: 'demo-inspector-1',
         replayReason: 'Supervisor historical verification check',
+        unavailableHistoricalRules: preview.missingRuleVersions,
       );
       expect(replayPdf.reportStatus, 'REPLAY');
       expect(replayPdf.id, isNot(equals(origPdf.id)));
+      expect(replayPdf.pdfSha256, isNot(equals(origPdf.pdfSha256)));
       expect((await reportRepo.verifyReportFile(origPdf)).exists, isTrue);
       expect((await reportRepo.verifyReportFile(replayPdf)).exists, isTrue);
+    });
+
+    test('enforces Inspector authorization, detects hash mismatch, reconstructs full snapshot rule definition, and isolates SellerLabelChecks', () async {
+      final tempDir = Directory.systemTemp.createTempSync(
+        'packsure_phase6d2_sec_',
+      );
+      addTearDown(() {
+        if (tempDir.existsSync()) {
+          tempDir.deleteSync(recursive: true);
+        }
+      });
+
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final storage = AppFileStorage(overrideRoot: tempDir);
+      final inspRepo = InspectionRepository(db, storage);
+      final ocrRepo = OcrRepository(db);
+      final reportRepo = ReportRepository(db, storage);
+      final sellerRepo = SellerCheckRepository(db);
+      final engine = LegalRuleEngineService();
+      final pdfGen = InspectionPdfGenerator();
+
+      // Seed an isolated seller check
+      await sellerRepo.saveCheck(
+        sellerId: 'demo-seller-1',
+        checkType: 'ONLINE_LISTING',
+        productName: 'Seller Biscuits',
+        category: 'Biscuits',
+        preliminaryScore: 100,
+        findings: const [],
+      );
+      final sellerCountBefore =
+          (await db.select(db.sellerLabelChecks).get()).length;
+
+      final inspId = await inspRepo.createDraftInspection(
+        inspectorId: 'demo-inspector-1',
+        productName: 'Hash Test Pack',
+        category: 'Biscuits',
+        packageType: 'Pre-packed Retail Pouch',
+        saleChannel: 'RETAIL',
+      );
+
+      final fullRuleJson = VerifiedRuleCatalog.eligibleRules.first
+          .toSnapshotJson();
+      final roundTripped = LegalRuleVersionRecord.tryFromSnapshotJson(
+        fullRuleJson,
+      );
+      expect(roundTripped, isNotNull);
+      expect(roundTripped!.requirementText, isNotEmpty);
+
+      // Tamper sha256Hash in snapshot to simulate hash mismatch
+      final tamperedRuleJson = Map<String, dynamic>.from(fullRuleJson)
+        ..['sha256Hash'] = '0000tampered_hash_0000';
+
+      await inspRepo.finalizeInspection(
+        inspectionId: inspId,
+        inspectorId: 'demo-inspector-1',
+        finalStatus: 'COMPLIANT',
+        ruleBundleVersion: 'v-tampered-test',
+        ruleSnapshot: [tamperedRuleJson],
+        ocrSnapshot: const [],
+      );
+
+      // Negative authorization tests
+      for (final badRole in [AppRole.customer, AppRole.seller, null]) {
+        final unauthService = HistoricalReplayService(
+          db: db,
+          inspectionRepo: inspRepo,
+          ocrRepo: ocrRepo,
+          reportRepo: reportRepo,
+          engine: engine,
+          pdfGenerator: pdfGen,
+          activeRole: badRole,
+        );
+        await expectLater(
+          unauthService.loadAndReplay(inspId),
+          throwsA(isA<UnauthorizedReplayException>()),
+        );
+      }
+
+      // Authorized inspector sees HISTORICAL_VERSION_UNAVAILABLE on hash mismatch
+      final authService = HistoricalReplayService(
+        db: db,
+        inspectionRepo: inspRepo,
+        ocrRepo: ocrRepo,
+        reportRepo: reportRepo,
+        engine: engine,
+        pdfGenerator: pdfGen,
+        activeRole: AppRole.inspector,
+      );
+      final preview = await authService.loadAndReplay(inspId);
+      expect(preview.missingRuleVersions, contains(fullRuleJson['versionId']));
+      expect(
+        preview.historicalEvaluation.results.first.clauseReference,
+        'HISTORICAL_VERSION_UNAVAILABLE',
+      );
+
+      // SellerLabelChecks remains completely untouched
+      final sellerCountAfter =
+          (await db.select(db.sellerLabelChecks).get()).length;
+      expect(sellerCountAfter, sellerCountBefore);
     });
 
     testWidgets(
@@ -259,6 +364,9 @@ void main() {
         late final Inspection inspection;
         late final HistoricalReplayPreview preview;
         await tester.runAsync(() async {
+          container
+              .read(localAccessProvider.notifier)
+              .selectRole(AppRole.inspector);
           final inspId = await inspRepo.createDraftInspection(
             inspectorId: 'demo-inspector-1',
             productName: 'UI Replay Pack',

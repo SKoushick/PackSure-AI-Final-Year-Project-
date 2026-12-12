@@ -57,6 +57,8 @@ class InspectionReportPayload {
     required this.weightVerifications,
     required this.auditLogs,
     this.locationText,
+    this.replayReason,
+    this.unavailableHistoricalRules = const [],
   });
 
   final String reportId;
@@ -74,6 +76,8 @@ class InspectionReportPayload {
   final List<WeightVerification> weightVerifications;
   final List<AuditLog> auditLogs;
   final String? locationText;
+  final String? replayReason;
+  final List<String> unavailableHistoricalRules;
 }
 
 class _LoadedPdfFonts {
@@ -220,6 +224,41 @@ class InspectionPdfGenerator {
           ),
         ),
         build: (ctx) => [
+          if (payload.reportStatus == 'REPLAY')
+            pw.Container(
+              padding: const pw.EdgeInsets.all(8),
+              margin: const pw.EdgeInsets.only(bottom: 8),
+              decoration: pw.BoxDecoration(
+                color: PdfColor.fromInt(0xFFFDECEC),
+                border: pw.Border.all(
+                  color: PdfColor.fromInt(0xFFC84B4B),
+                  width: 1.0,
+                ),
+                borderRadius: pw.BorderRadius.circular(4),
+              ),
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Text(
+                    'HISTORICAL REPLAY — NOT AN ORIGINAL INSPECTION REPORT',
+                    style: pw.TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: pw.FontWeight.bold,
+                      color: PdfColor.fromInt(0xFFC84B4B),
+                    ),
+                  ),
+                  if (payload.unavailableHistoricalRules.isNotEmpty)
+                    pw.Padding(
+                      padding: const pw.EdgeInsets.only(top: 4),
+                      child: pw.Text(
+                        'INCOMPLETE / UNAVAILABLE HISTORICAL VERSIONS (${payload.unavailableHistoricalRules.join(', ')}): Evaluated as HISTORICAL_VERSION_UNAVAILABLE without substituting current rules.',
+                        style: const pw.TextStyle(fontSize: 8.5),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+
           // Disclaimer Banner
           pw.Container(
             padding: const pw.EdgeInsets.all(8),
@@ -245,6 +284,9 @@ class InspectionPdfGenerator {
               ],
               ['Report ID', payload.reportId],
               ['Report Status', payload.reportStatus],
+              if (payload.replayReason != null &&
+                  payload.replayReason!.trim().isNotEmpty)
+                ['Replay Reason', payload.replayReason!.trim()],
               ['Inspection ID', payload.inspection.id],
               ['Inspection Code', payload.inspection.inspectionCode],
               ['Generated At (UTC)', payload.generatedAtUtc.toIso8601String()],

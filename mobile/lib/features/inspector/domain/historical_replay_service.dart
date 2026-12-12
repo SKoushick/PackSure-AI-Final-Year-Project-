@@ -8,7 +8,16 @@ import '../../../core/legal_engine/legal_rule_engine_service.dart';
 import '../../../core/legal_engine/legal_rule_models.dart';
 import '../../../core/legal_engine/verified_rule_catalog.dart';
 import '../../../core/repositories/packsure_repositories.dart';
+import '../../../core/security/local_access_controller.dart';
 import '../../reports/domain/inspection_pdf_generator.dart';
+
+class UnauthorizedReplayException implements Exception {
+  UnauthorizedReplayException(this.message);
+  final String message;
+
+  @override
+  String toString() => 'UnauthorizedReplayException: $message';
+}
 
 class ReplayComparisonRow {
   const ReplayComparisonRow({
@@ -76,6 +85,7 @@ class HistoricalReplayService {
     required this.reportRepo,
     required this.engine,
     required this.pdfGenerator,
+    this.activeRole = AppRole.inspector,
   });
 
   final AppDatabase db;
@@ -84,8 +94,22 @@ class HistoricalReplayService {
   final ReportRepository reportRepo;
   final LegalRuleEngineService engine;
   final InspectionPdfGenerator pdfGenerator;
+  final AppRole? activeRole;
 
-  Future<HistoricalReplayPreview> loadAndReplay(String inspectionId) async {
+  void _requireInspectorRole(AppRole? actorRole) {
+    final effective = actorRole ?? activeRole;
+    if (effective != AppRole.inspector) {
+      throw UnauthorizedReplayException(
+        'Historical replay is restricted to INSPECTOR role (received: ${effective?.code ?? 'NONE'}).',
+      );
+    }
+  }
+
+  Future<HistoricalReplayPreview> loadAndReplay(
+    String inspectionId, {
+    AppRole? actorRole,
+  }) async {
+    _requireInspectorRole(actorRole);
     final inspection = await (db.select(
       db.inspections,
     )..where((t) => t.id.equals(inspectionId))).getSingle();
@@ -124,15 +148,15 @@ class HistoricalReplayService {
       historicalRules: historicalRules,
     );
 
-    // Append explicit unavailable results for any missing historical versions
+    // Append explicit unavailable results for any missing or hash-mismatched historical versions
     final missingResults = missingVersions.map((verId) {
       return LegalRuleEvaluationResult(
         ruleId: verId,
         ruleCode: verId,
-        clauseReference: 'Historical Version Unavailable',
+        clauseReference: 'HISTORICAL_VERSION_UNAVAILABLE',
         versionId: verId,
         versionTag: verId,
-        sourceReference: 'Snapshot reference could not be matched in catalog',
+        sourceReference: 'Snapshot definition unavailable or hash mismatch',
         verificationStatus: LegalVerificationStatus.pendingVerification,
         approvalStatus: LegalApprovalStatus.draft,
         effectiveFrom: inspection.referenceDate,
@@ -142,8 +166,8 @@ class HistoricalReplayService {
         inputValuesUsed: {'missingVersionId': verId},
         status: LegalValidationStatus.unableToVerify,
         explanation:
-            'Historical rule version "$verId" is unavailable for reproduction; manual review required.',
-        reason: 'Historical rule definition could not be reproduced without substituting current rules.',
+            'HISTORICAL_VERSION_UNAVAILABLE: Historical rule version "$verId" is unavailable or failed hash verification; manual review required.',
+        reason: 'HISTORICAL_VERSION_UNAVAILABLE: Historical rule definition could not be reproduced without substituting current rules.',
         evidenceReferences: const [],
         executed: false,
       );
@@ -183,7 +207,9 @@ class HistoricalReplayService {
     required String inspectorId,
     required String replayReason,
     required HistoricalReplayPreview preview,
+    AppRole? actorRole,
   }) async {
+    _requireInspectorRole(actorRole);
     final trimmed = replayReason.trim();
     if (trimmed.length < 5) {
       throw ArgumentError(
@@ -246,7 +272,10 @@ class HistoricalReplayService {
     required String inspectionId,
     required String inspectorId,
     required String replayReason,
+    List<String> unavailableHistoricalRules = const [],
+    AppRole? actorRole,
   }) async {
+    _requireInspectorRole(actorRole);
     final trimmed = replayReason.trim();
     if (trimmed.length < 5) {
       throw ArgumentError(
@@ -258,6 +287,8 @@ class HistoricalReplayService {
       generatedBy: inspectorId,
       generator: pdfGenerator,
       reportStatus: 'REPLAY',
+      replayReason: trimmed,
+      unavailableHistoricalRules: unavailableHistoricalRules,
     );
   }
 
@@ -348,31 +379,67 @@ class HistoricalReplayService {
       for (final r in VerifiedRuleCatalog.allRules) r.versionId: r,
     };
 
-    final targetVersionIds = <String>[];
+    final resolved = <LegalRuleVersionRecord>[];
+    final missing = <String>[];
+    final seenVersionIds = <String>{};
+
     if (snapshot != null && snapshot.ruleSnapshotJson.isNotEmpty) {
       try {
         final list = jsonDecode(snapshot.ruleSnapshotJson) as List<dynamic>;
         for (final item in list) {
           final m = item as Map<String, dynamic>;
           final vid = m['versionId']?.toString();
-          if (vid != null &&
-              vid.isNotEmpty &&
-              !targetVersionIds.contains(vid)) {
-            targetVersionIds.add(vid);
+          if (vid == null || vid.isEmpty || !seenVersionIds.add(vid)) {
+            continue;
+          }
+
+          final storedHash = m['sha256Hash']?.toString();
+          final catalogMatch = catalogByVersionId[vid];
+
+          // 1. Prefer complete serialized rule definition stored in the snapshot
+          final fromSnap = LegalRuleVersionRecord.tryFromSnapshotJson(m);
+          if (fromSnap != null) {
+            if (catalogMatch != null &&
+                storedHash != null &&
+                storedHash.isNotEmpty &&
+                catalogMatch.sha256Hash != storedHash) {
+              missing.add(vid);
+            } else {
+              resolved.add(fromSnap);
+            }
+            continue;
+          }
+
+          // 2. Legacy partial snapshot: look up exact versionId & verify hash if present
+          if (catalogMatch != null) {
+            if (storedHash != null &&
+                storedHash.isNotEmpty &&
+                catalogMatch.sha256Hash != storedHash) {
+              missing.add(vid);
+            } else {
+              resolved.add(catalogMatch);
+            }
+          } else {
+            missing.add(vid);
           }
         }
       } catch (_) {}
     }
 
-    if (targetVersionIds.isEmpty) {
+    if (seenVersionIds.isEmpty) {
       for (final v in originalValidations) {
-        if (!targetVersionIds.contains(v.legalRuleVersionId)) {
-          targetVersionIds.add(v.legalRuleVersionId);
+        final vid = v.legalRuleVersionId;
+        if (!seenVersionIds.add(vid)) continue;
+        final catalogMatch = catalogByVersionId[vid];
+        if (catalogMatch != null) {
+          resolved.add(catalogMatch);
+        } else {
+          missing.add(vid);
         }
       }
     }
 
-    if (targetVersionIds.isEmpty) {
+    if (seenVersionIds.isEmpty) {
       // Unfinalized draft with no prior validation snapshot: use catalog without activating pending rules
       return (
         historicalRules: VerifiedRuleCatalog.allRules,
@@ -380,16 +447,6 @@ class HistoricalReplayService {
       );
     }
 
-    final resolved = <LegalRuleVersionRecord>[];
-    final missing = <String>[];
-    for (final vid in targetVersionIds) {
-      final match = catalogByVersionId[vid];
-      if (match != null) {
-        resolved.add(match);
-      } else {
-        missing.add(vid);
-      }
-    }
     return (historicalRules: resolved, missingVersions: missing);
   }
 
@@ -436,5 +493,6 @@ final historicalReplayServiceProvider = Provider<HistoricalReplayService>((
     reportRepo: ref.watch(reportRepoProvider),
     engine: ref.watch(legalRuleEngineProvider),
     pdfGenerator: ref.watch(inspectionPdfGeneratorProvider),
+    activeRole: ref.watch(localAccessProvider).activeRole,
   );
 });
