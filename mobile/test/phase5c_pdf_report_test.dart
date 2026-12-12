@@ -27,251 +27,252 @@ Uint8List _makeSamplePngBytes() {
 
 void main() {
   group('Phase 5C Offline PDF Inspection Reports', () {
-    test(
-      'generates valid binary PDF with images, Hindi/Tamil fonts, snapshot hash, regeneration & deletion',
-      () async {
-        final tempDir =
-            await Directory.systemTemp.createTemp('packsure_phase5c_');
-        addTearDown(() async {
-          if (await tempDir.exists()) {
-            await tempDir.delete(recursive: true);
-          }
-        });
+    test('generates valid binary PDF with images, Hindi/Tamil fonts, snapshot hash, regeneration & deletion', () async {
+      final tempDir = await Directory.systemTemp.createTemp(
+        'packsure_phase5c_',
+      );
+      addTearDown(() async {
+        if (await tempDir.exists()) {
+          await tempDir.delete(recursive: true);
+        }
+      });
 
-        final db = AppDatabase(NativeDatabase.memory());
-        addTearDown(db.close);
-        final storage = AppFileStorage(overrideRoot: tempDir);
-        final inspRepo = InspectionRepository(db, storage);
-        final ocrRepo = OcrRepository(db);
-        final reportRepo = ReportRepository(db, storage);
-        final generator = InspectionPdfGenerator(assetDirOverride: 'assets/fonts');
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final storage = AppFileStorage(overrideRoot: tempDir);
+      final inspRepo = InspectionRepository(db, storage);
+      final ocrRepo = OcrRepository(db);
+      final reportRepo = ReportRepository(db, storage);
+      final generator = InspectionPdfGenerator(
+        assetDirOverride: 'assets/fonts',
+      );
 
-        final inspId = await inspRepo.createDraftInspection(
-          inspectorId: 'demo-inspector-1',
-          productName:
-              'Golden Crunch Multi-Grain Digestive Biscuits Family Pack (Hindi: बिस्कुट / Tamil: பிஸ்கட்)',
-          category: 'Biscuits',
-          packageType: 'Pre-packed Retail Pouch',
-          saleChannel: 'RETAIL',
-        );
+      final inspId = await inspRepo.createDraftInspection(
+        inspectorId: 'demo-inspector-1',
+        productName: 'Golden Crunch Multi-Grain Digestive Biscuits Family Pack (Hindi: बिस्कुट / Tamil: பிஸ்கட்)',
+        category: 'Biscuits',
+        packageType: 'Pre-packed Retail Pouch',
+        saleChannel: 'RETAIL',
+      );
 
-        final pngBytes = _makeSamplePngBytes();
-        final frontId = await inspRepo.savePanelImage(
-          inspectionId: inspId,
-          panelType: 'FRONT',
-          imageBytes: pngBytes,
-          iqaStatus: 'PASS',
-          blurScore: 145.0,
-          glarePct: 1.2,
-          luminanceMean: 132.0,
-        );
-        final backId = await inspRepo.savePanelImage(
-          inspectionId: inspId,
-          panelType: 'BACK',
-          imageBytes: pngBytes,
-          iqaStatus: 'PASS',
-          blurScore: 138.0,
-          glarePct: 1.8,
-          luminanceMean: 128.0,
-        );
-        // Save a SIDE image and then delete its file on disk to test missing-image handling
-        final sideId = await inspRepo.savePanelImage(
-          inspectionId: inspId,
-          panelType: 'SIDE',
-          imageBytes: pngBytes,
-          iqaStatus: 'IMAGE_QUALITY_INSUFFICIENT',
-          blurScore: 45.0,
-        );
-        final sideImgRow = (await inspRepo.getPanelImagesForInspection(inspId))
-            .firstWhere((e) => e.id == sideId);
-        await storage.deleteRelativePath(sideImgRow.localFilePath);
+      final pngBytes = _makeSamplePngBytes();
+      final frontId = await inspRepo.savePanelImage(
+        inspectionId: inspId,
+        panelType: 'FRONT',
+        imageBytes: pngBytes,
+        iqaStatus: 'PASS',
+        blurScore: 145.0,
+        glarePct: 1.2,
+        luminanceMean: 132.0,
+      );
+      final backId = await inspRepo.savePanelImage(
+        inspectionId: inspId,
+        panelType: 'BACK',
+        imageBytes: pngBytes,
+        iqaStatus: 'PASS',
+        blurScore: 138.0,
+        glarePct: 1.8,
+        luminanceMean: 128.0,
+      );
+      // Save a SIDE image and then delete its file on disk to test missing-image handling
+      final sideId = await inspRepo.savePanelImage(
+        inspectionId: inspId,
+        panelType: 'SIDE',
+        imageBytes: pngBytes,
+        iqaStatus: 'IMAGE_QUALITY_INSUFFICIENT',
+        blurScore: 45.0,
+      );
+      final sideImgRow = (await inspRepo.getPanelImagesForInspection(inspId))
+          .firstWhere((e) => e.id == sideId);
+      await storage.deleteRelativePath(sideImgRow.localFilePath);
 
-        // Save Hindi + Tamil + English declarations
-        await ocrRepo.saveCandidateDeclarations(
-          inspectionId: inspId,
-          extractionIdByImageId: const {},
-          candidates: [
-            CandidateDeclaration(
-              fieldKey: 'manufacturer',
-              extractedValue: 'भारत स्नैक्स प्रा. लि., पुणे 411026',
-              sourceImageId: backId,
-              ocrConfidence: 91.0,
-              fieldExtractionConfidence: 90.0,
-              status: ExtractionStatus.highConfidence,
-              scriptCode: OcrScriptMode.devanagari.code,
-            ),
-            CandidateDeclaration(
-              fieldKey: 'product_name',
-              extractedValue: '',
-              sourceImageId: frontId,
-              ocrConfidence: null,
-              fieldExtractionConfidence: 0.0,
-              status: ExtractionStatus.unsupportedScript,
-              scriptCode: OcrScriptMode.tamilUnsupported.code,
-            ),
-            CandidateDeclaration(
-              fieldKey: 'net_qty',
-              extractedValue: '200 g',
-              sourceImageId: backId,
-              ocrConfidence: 94.0,
-              fieldExtractionConfidence: 94.0,
-              status: ExtractionStatus.highConfidence,
-              scriptCode: OcrScriptMode.latin.code,
-            ),
-          ],
-        );
-
-        // Add manual Tamil transcription
-        final decls = await ocrRepo.getDeclarationsForInspection(inspId);
-        final tamilDecl =
-            decls.firstWhere((d) => d.fieldKey == 'product_name');
-        await ocrRepo.updateDeclarationValue(
-          declarationId: tamilDecl.id,
-          correctedValue: 'தங்க முறுமுறுப்பு பிஸ்கட்',
-          originTier: 'USER_CORRECTION',
-        );
-
-        // Add inspector review + weight verification
-        await inspRepo.saveInspectorReview(
-          inspectionId: inspId,
-          inspectorId: 'demo-inspector-1',
-          decision: 'QUALITY_OVERRIDE',
-          previousStatus: 'IMAGE_QUALITY_INSUFFICIENT',
-          newStatus: 'PROCEED_WITH_OVERRIDE',
-          rationale: 'Side panel glare noted; back panel crisp.',
-        );
-        await inspRepo.saveWeightVerification(
-          inspectionId: inspId,
-          declaredQtyValue: 200.0,
-          declaredQtyUnit: 'g',
-          measuredWeightValue: 198.5,
-          measuredUnit: 'g',
-          scaleIdentifier: 'Mettler-Cal-IND-402',
-        );
-
-        final snapshotSha = await inspRepo.finalizeInspection(
-          inspectionId: inspId,
-          inspectorId: 'demo-inspector-1',
-          finalStatus: 'MANUAL_REVIEW_REQUIRED',
-          ruleBundleVersion: 'v2024.2-DEMO',
-          ruleSnapshot: [
-            {'ruleId': 'rule-r6-1c', 'versionTag': 'v2024.2-DEMO'},
-          ],
-          ocrSnapshot: [
-            {'fieldKey': 'net_qty', 'value': '200 g'},
-          ],
-        );
-
-        // 1. Generate initial FINALIZED PDF
-        final firstReport = await reportRepo.generatePdfReport(
-          inspectionId: inspId,
-          generatedBy: 'demo-inspector-1',
-          generator: generator,
-        );
-
-        expect(firstReport.localPdfPath.endsWith('.pdf'), isTrue);
-        expect(firstReport.snapshotSha256, snapshotSha);
-        expect(firstReport.pdfSha256, isNotNull);
-        expect(firstReport.pdfSha256, isNot(equals(firstReport.snapshotSha256)));
-        expect(firstReport.fileSizeBytes, greaterThan(1000));
-        expect(firstReport.reportStatus, 'FINALIZED');
-
-        final verify1 = await reportRepo.verifyReportFile(firstReport);
-        expect(verify1.exists, isTrue);
-        expect(verify1.validPdfHeader, isTrue);
-        expect(verify1.hashMatches, isTrue);
-
-        // 2. Regenerate PDF and ensure previous report record & file are preserved
-        final secondReport = await reportRepo.generatePdfReport(
-          inspectionId: inspId,
-          generatedBy: 'demo-inspector-1',
-          generator: generator,
-          reportStatus: 'REGENERATED',
-        );
-
-        expect(secondReport.id, isNot(equals(firstReport.id)));
-        expect(secondReport.localPdfPath, isNot(equals(firstReport.localPdfPath)));
-        final history = await reportRepo.listReportsForInspection(inspId);
-        expect(history, hasLength(2));
-        expect((await reportRepo.verifyReportFile(firstReport)).exists, isTrue);
-        expect((await reportRepo.verifyReportFile(secondReport)).exists, isTrue);
-
-        // 3. Delete second report and verify file + DB cleanup
-        await reportRepo.deleteReportRecord(
-          reportId: secondReport.id,
-          actorUserId: 'demo-inspector-1',
-        );
-        expect((await reportRepo.listReportsForInspection(inspId)), hasLength(1));
-        expect((await reportRepo.verifyReportFile(secondReport)).exists, isFalse);
-      },
-    );
-
-    test(
-      'handles empty optional fields, multi-page content, and missing inspection',
-      () async {
-        final tempDir =
-            await Directory.systemTemp.createTemp('packsure_phase5c_empty_');
-        addTearDown(() async {
-          if (await tempDir.exists()) {
-            await tempDir.delete(recursive: true);
-          }
-        });
-
-        final db = AppDatabase(NativeDatabase.memory());
-        addTearDown(db.close);
-        final storage = AppFileStorage(overrideRoot: tempDir);
-        final inspRepo = InspectionRepository(db, storage);
-        final ocrRepo = OcrRepository(db);
-        final reportRepo = ReportRepository(db, storage);
-        final generator = InspectionPdfGenerator(assetDirOverride: 'assets/fonts');
-
-        // Missing inspection throws StateError
-        expect(
-          () => reportRepo.generatePdfReport(
-            inspectionId: 'non-existent-id',
-            generatedBy: 'demo-inspector-1',
-            generator: generator,
+      // Save Hindi + Tamil + English declarations
+      await ocrRepo.saveCandidateDeclarations(
+        inspectionId: inspId,
+        extractionIdByImageId: const {},
+        candidates: [
+          CandidateDeclaration(
+            fieldKey: 'manufacturer',
+            extractedValue: 'भारत स्नैक्स प्रा. लि., पुणे 411026',
+            sourceImageId: backId,
+            ocrConfidence: 91.0,
+            fieldExtractionConfidence: 90.0,
+            status: ExtractionStatus.highConfidence,
+            scriptCode: OcrScriptMode.devanagari.code,
           ),
-          throwsStateError,
-        );
-
-        // Minimal draft inspection with no images/reviews/weight + 16 declarations for multi-page
-        final inspId = await inspRepo.createDraftInspection(
-          inspectorId: 'demo-inspector-1',
-          productName: 'Minimal Multi-Page Stress Test Commodity',
-          category: 'Others',
-          packageType: 'Box',
-          saleChannel: 'ONLINE',
-        );
-        final manyCandidates = List.generate(
-          16,
-          (i) => CandidateDeclaration(
-            fieldKey: 'field_$i',
-            extractedValue:
-                'Long declaration value $i with detailed packaging notes for multi-page wrapping verification.',
-            sourceImageId: null,
+          CandidateDeclaration(
+            fieldKey: 'product_name',
+            extractedValue: '',
+            sourceImageId: frontId,
             ocrConfidence: null,
-            fieldExtractionConfidence: 65.0,
-            status: ExtractionStatus.manualReviewRequired,
+            fieldExtractionConfidence: 0.0,
+            status: ExtractionStatus.unsupportedScript,
+            scriptCode: OcrScriptMode.tamilUnsupported.code,
+          ),
+          CandidateDeclaration(
+            fieldKey: 'net_qty',
+            extractedValue: '200 g',
+            sourceImageId: backId,
+            ocrConfidence: 94.0,
+            fieldExtractionConfidence: 94.0,
+            status: ExtractionStatus.highConfidence,
             scriptCode: OcrScriptMode.latin.code,
           ),
-        );
-        await ocrRepo.saveCandidateDeclarations(
-          inspectionId: inspId,
-          extractionIdByImageId: const {},
-          candidates: manyCandidates,
-        );
+        ],
+      );
 
-        final record = await reportRepo.generatePdfReport(
-          inspectionId: inspId,
+      // Add manual Tamil transcription
+      final decls = await ocrRepo.getDeclarationsForInspection(inspId);
+      final tamilDecl = decls.firstWhere((d) => d.fieldKey == 'product_name');
+      await ocrRepo.updateDeclarationValue(
+        declarationId: tamilDecl.id,
+        correctedValue: 'தங்க முறுமுறுப்பு பிஸ்கட்',
+        originTier: 'USER_CORRECTION',
+      );
+
+      // Add inspector review + weight verification
+      await inspRepo.saveInspectorReview(
+        inspectionId: inspId,
+        inspectorId: 'demo-inspector-1',
+        decision: 'QUALITY_OVERRIDE',
+        previousStatus: 'IMAGE_QUALITY_INSUFFICIENT',
+        newStatus: 'PROCEED_WITH_OVERRIDE',
+        rationale: 'Side panel glare noted; back panel crisp.',
+      );
+      await inspRepo.saveWeightVerification(
+        inspectionId: inspId,
+        declaredQtyValue: 200.0,
+        declaredQtyUnit: 'g',
+        measuredWeightValue: 198.5,
+        measuredUnit: 'g',
+        scaleIdentifier: 'Mettler-Cal-IND-402',
+      );
+
+      final snapshotSha = await inspRepo.finalizeInspection(
+        inspectionId: inspId,
+        inspectorId: 'demo-inspector-1',
+        finalStatus: 'MANUAL_REVIEW_REQUIRED',
+        ruleBundleVersion: 'v2024.2-DEMO',
+        ruleSnapshot: [
+          {'ruleId': 'rule-r6-1c', 'versionTag': 'v2024.2-DEMO'},
+        ],
+        ocrSnapshot: [
+          {'fieldKey': 'net_qty', 'value': '200 g'},
+        ],
+      );
+
+      // 1. Generate initial FINALIZED PDF
+      final firstReport = await reportRepo.generatePdfReport(
+        inspectionId: inspId,
+        generatedBy: 'demo-inspector-1',
+        generator: generator,
+      );
+
+      expect(firstReport.localPdfPath.endsWith('.pdf'), isTrue);
+      expect(firstReport.snapshotSha256, snapshotSha);
+      expect(firstReport.pdfSha256, isNotNull);
+      expect(firstReport.pdfSha256, isNot(equals(firstReport.snapshotSha256)));
+      expect(firstReport.fileSizeBytes, greaterThan(1000));
+      expect(firstReport.reportStatus, 'FINALIZED');
+
+      final verify1 = await reportRepo.verifyReportFile(firstReport);
+      expect(verify1.exists, isTrue);
+      expect(verify1.validPdfHeader, isTrue);
+      expect(verify1.hashMatches, isTrue);
+
+      // 2. Regenerate PDF and ensure previous report record & file are preserved
+      final secondReport = await reportRepo.generatePdfReport(
+        inspectionId: inspId,
+        generatedBy: 'demo-inspector-1',
+        generator: generator,
+        reportStatus: 'REGENERATED',
+      );
+
+      expect(secondReport.id, isNot(equals(firstReport.id)));
+      expect(
+        secondReport.localPdfPath,
+        isNot(equals(firstReport.localPdfPath)),
+      );
+      final history = await reportRepo.listReportsForInspection(inspId);
+      expect(history, hasLength(2));
+      expect((await reportRepo.verifyReportFile(firstReport)).exists, isTrue);
+      expect((await reportRepo.verifyReportFile(secondReport)).exists, isTrue);
+
+      // 3. Delete second report and verify file + DB cleanup
+      await reportRepo.deleteReportRecord(
+        reportId: secondReport.id,
+        actorUserId: 'demo-inspector-1',
+      );
+      expect((await reportRepo.listReportsForInspection(inspId)), hasLength(1));
+      expect((await reportRepo.verifyReportFile(secondReport)).exists, isFalse);
+    });
+
+    test('handles empty optional fields, multi-page content, and missing inspection', () async {
+      final tempDir = await Directory.systemTemp.createTemp(
+        'packsure_phase5c_empty_',
+      );
+      addTearDown(() async {
+        if (await tempDir.exists()) {
+          await tempDir.delete(recursive: true);
+        }
+      });
+
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final storage = AppFileStorage(overrideRoot: tempDir);
+      final inspRepo = InspectionRepository(db, storage);
+      final ocrRepo = OcrRepository(db);
+      final reportRepo = ReportRepository(db, storage);
+      final generator = InspectionPdfGenerator(
+        assetDirOverride: 'assets/fonts',
+      );
+
+      // Missing inspection throws StateError
+      expect(
+        () => reportRepo.generatePdfReport(
+          inspectionId: 'non-existent-id',
           generatedBy: 'demo-inspector-1',
           generator: generator,
-        );
-        final check = await reportRepo.verifyReportFile(record);
-        expect(check.exists, isTrue);
-        expect(check.validPdfHeader, isTrue);
-      },
-    );
+        ),
+        throwsStateError,
+      );
+
+      // Minimal draft inspection with no images/reviews/weight + 16 declarations for multi-page
+      final inspId = await inspRepo.createDraftInspection(
+        inspectorId: 'demo-inspector-1',
+        productName: 'Minimal Multi-Page Stress Test Commodity',
+        category: 'Others',
+        packageType: 'Box',
+        saleChannel: 'ONLINE',
+      );
+      final manyCandidates = List.generate(
+        16,
+        (i) => CandidateDeclaration(
+          fieldKey: 'field_$i',
+          extractedValue:
+              'Long declaration value $i with detailed packaging notes for multi-page wrapping verification.',
+          sourceImageId: null,
+          ocrConfidence: null,
+          fieldExtractionConfidence: 65.0,
+          status: ExtractionStatus.manualReviewRequired,
+          scriptCode: OcrScriptMode.latin.code,
+        ),
+      );
+      await ocrRepo.saveCandidateDeclarations(
+        inspectionId: inspId,
+        extractionIdByImageId: const {},
+        candidates: manyCandidates,
+      );
+
+      final record = await reportRepo.generatePdfReport(
+        inspectionId: inspId,
+        generatedBy: 'demo-inspector-1',
+        generator: generator,
+      );
+      final check = await reportRepo.verifyReportFile(record);
+      expect(check.exists, isTrue);
+      expect(check.validPdfHeader, isTrue);
+    });
 
     test('migrates cleanly from v3 to v4 preserving report_records', () async {
       final tempDir = await Directory.systemTemp.createTemp('packsure_v3_v4_');

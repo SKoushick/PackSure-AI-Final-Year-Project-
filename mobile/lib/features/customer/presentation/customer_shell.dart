@@ -47,9 +47,13 @@ class _CustomerShellState extends ConsumerState<CustomerShell> {
   int _tabIndex = 0;
   CustomerLang _lang = CustomerLang.en;
 
-  final _prodCtrl = TextEditingController(text: 'Golden Crunch Digestive Biscuits');
+  final _prodCtrl = TextEditingController(
+    text: 'Golden Crunch Digestive Biscuits',
+  );
   final _locCtrl = TextEditingController(text: 'MG Road Mart, Pune');
-  final _reasonCtrl = TextEditingController(text: 'MRP Mismatch / Overcharging');
+  final _reasonCtrl = TextEditingController(
+    text: 'MRP Mismatch / Overcharging',
+  );
   final _descCtrl = TextEditingController();
 
   @override
@@ -76,13 +80,17 @@ class _CustomerShellState extends ConsumerState<CustomerShell> {
     if (prodName.isEmpty || loc.isEmpty) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Product name and store location are required')),
+        const SnackBar(
+          content: Text('Product name and store location are required'),
+        ),
       );
       return;
     }
 
     try {
-      await ref.read(complaintRepoProvider).submitComplaint(
+      await ref
+          .read(complaintRepoProvider)
+          .submitComplaint(
             customerId: 'demo-customer-1',
             productName: prodName,
             category: 'Biscuits',
@@ -102,9 +110,9 @@ class _CustomerShellState extends ConsumerState<CustomerShell> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to save complaint: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Failed to save complaint: $e')));
     }
   }
 
@@ -126,12 +134,15 @@ class _CustomerShellState extends ConsumerState<CustomerShell> {
               _lang = _lang == CustomerLang.en
                   ? CustomerLang.hi
                   : _lang == CustomerLang.hi
-                      ? CustomerLang.ta
-                      : CustomerLang.en;
+                  ? CustomerLang.ta
+                  : CustomerLang.en;
             }),
             child: Text(
               _lang.name.toUpperCase(),
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
@@ -146,11 +157,21 @@ class _CustomerShellState extends ConsumerState<CustomerShell> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(t['greeting']!,
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                        Text(
+                          t['greeting']!,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                         const SizedBox(height: 6),
-                        Text(t['subtitle']!,
-                            style: const TextStyle(fontSize: 12.5, color: PackSureColors.textSecondary)),
+                        Text(
+                          t['subtitle']!,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: PackSureColors.textSecondary,
+                          ),
+                        ),
                         const SizedBox(height: 12),
                         FilledButton(
                           onPressed: () => setState(() => _tabIndex = 1),
@@ -163,166 +184,212 @@ class _CustomerShellState extends ConsumerState<CustomerShell> {
               ],
             )
           : _tabIndex == 1
-              ? FutureBuilder<List<Product>>(
-                  future: prodRepo.listProducts(),
-                  builder: (context, snap) {
-                    if (snap.hasError) {
-                      return Center(child: Text('Error loading products: ${snap.error}'));
-                    }
-                    if (snap.connectionState == ConnectionState.waiting && !snap.hasData) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-                    final products = snap.data ?? [];
-                    if (products.isEmpty) {
-                      return const Center(child: Text('No local products cached yet.'));
-                    }
-                    return ListView(
-                      padding: const EdgeInsets.all(16),
-                      children: [
-                        const Text(
-                          'Local Product Verification (SQLite Catalog vs Demo OCR)',
-                          style: TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        const SizedBox(height: 8),
-                        ...products.map(
-                          (p) => Card(
-                            margin: const EdgeInsets.only(bottom: 10),
-                            child: ListTile(
-                              title: Text(p.productName,
-                                  style: const TextStyle(fontWeight: FontWeight.w700)),
-                              subtitle: Text(
-                                  '${p.brandName} • GTIN: ${p.gtinBarcode ?? 'N/A'}\nLocal Record (Unverified until Inspector review)'),
-                              isThreeLine: true,
-                            ),
+          ? FutureBuilder<List<Product>>(
+              future: prodRepo.listProducts(),
+              builder: (context, snap) {
+                if (snap.hasError) {
+                  return Center(
+                    child: Text('Error loading products: ${snap.error}'),
+                  );
+                }
+                if (snap.connectionState == ConnectionState.waiting &&
+                    !snap.hasData) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                final products = snap.data ?? [];
+                if (products.isEmpty) {
+                  return const Center(
+                    child: Text('No local products cached yet.'),
+                  );
+                }
+                return ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    const Text(
+                      'Local Product Verification (SQLite Catalog vs Demo OCR)',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 8),
+                    ...products.map(
+                      (p) => Card(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        child: ListTile(
+                          title: Text(
+                            p.productName,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
+                          subtitle: Text(
+                            '${p.brandName} • GTIN: ${p.gtinBarcode ?? 'N/A'}\nLocal Record (Unverified until Inspector review)',
+                          ),
+                          isThreeLine: true,
                         ),
-                      ],
-                    );
-                  },
-                )
-              : _tabIndex == 2
-                  ? FutureBuilder<List<Package>>(
-                      future: prodRepo.listPackages(),
-                      builder: (context, snap) {
-                        if (snap.hasError) {
-                          return Center(child: Text('Error loading packages: ${snap.error}'));
-                        }
-                        if (snap.connectionState == ConnectionState.waiting && !snap.hasData) {
-                          return const Center(child: CircularProgressIndicator());
-                        }
-                        final pkgs = snap.data ?? [];
-                        if (pkgs.isEmpty) {
-                          return const Center(child: Text('No packages available to compare.'));
-                        }
-                        return ListView(
-                          padding: const EdgeInsets.all(16),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            )
+          : _tabIndex == 2
+          ? FutureBuilder<List<Package>>(
+              future: prodRepo.listPackages(),
+              builder: (context, snap) {
+                if (snap.hasError) {
+                  return Center(
+                    child: Text('Error loading packages: ${snap.error}'),
+                  );
+                }
+                if (snap.connectionState == ConnectionState.waiting &&
+                    !snap.hasData) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                final pkgs = snap.data ?? [];
+                if (pkgs.isEmpty) {
+                  return const Center(
+                    child: Text('No packages available to compare.'),
+                  );
+                }
+                return ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Text(
+                      t['compare']!,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    ...pkgs.map(
+                      (pkg) => Card(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        child: ListTile(
+                          title: Text(
+                            '${pkg.declaredQtyValue} ${pkg.declaredQtyUnit} • MRP ₹${pkg.declaredMrp ?? 0}',
+                          ),
+                          subtitle: Text(pkg.packageType),
+                          trailing: Chip(label: Text(_unitPrice(pkg))),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            )
+          : _tabIndex == 3
+          ? FutureBuilder<List<Complaint>>(
+              future: cmpRepo.listComplaints(),
+              builder: (context, snap) {
+                final items = snap.data ?? [];
+                return ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(t['compare']!,
-                                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                            const SizedBox(height: 8),
-                            ...pkgs.map(
-                              (pkg) => Card(
-                                margin: const EdgeInsets.only(bottom: 10),
-                                child: ListTile(
-                                  title: Text('${pkg.declaredQtyValue} ${pkg.declaredQtyUnit} • MRP ₹${pkg.declaredMrp ?? 0}'),
-                                  subtitle: Text(pkg.packageType),
-                                  trailing: Chip(label: Text(_unitPrice(pkg))),
-                                ),
+                            Text(
+                              t['raise']!,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
-                          ],
-                        );
-                      },
-                    )
-                  : _tabIndex == 3
-                      ? FutureBuilder<List<Complaint>>(
-                          future: cmpRepo.listComplaints(),
-                          builder: (context, snap) {
-                            final items = snap.data ?? [];
-                            return ListView(
-                              padding: const EdgeInsets.all(16),
-                              children: [
-                                Card(
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(12),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                                      children: [
-                                        Text(t['raise']!,
-                                            style: const TextStyle(fontWeight: FontWeight.w700)),
-                                        const SizedBox(height: 8),
-                                        TextField(
-                                          controller: _prodCtrl,
-                                          decoration: const InputDecoration(
-                                            labelText: 'Product',
-                                            border: OutlineInputBorder(),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 8),
-                                        TextField(
-                                          controller: _locCtrl,
-                                          decoration: const InputDecoration(
-                                            labelText: 'Store Location',
-                                            border: OutlineInputBorder(),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 8),
-                                        TextField(
-                                          controller: _descCtrl,
-                                          decoration: const InputDecoration(
-                                            labelText: 'Description',
-                                            border: OutlineInputBorder(),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 10),
-                                        FilledButton(
-                                          onPressed: _submitComplaint,
-                                          child: const Text('Submit Complaint Locally'),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                Text(t['track']!,
-                                    style: const TextStyle(fontWeight: FontWeight.w700)),
-                                const SizedBox(height: 8),
-                                ...items.map(
-                                  (c) => Card(
-                                    margin: const EdgeInsets.only(bottom: 8),
-                                    child: ListTile(
-                                      title: Text('${c.complaintCode} • ${c.productName}'),
-                                      subtitle: Text('${c.storeLocation} • ${c.syncState}'),
-                                      trailing: Chip(label: Text(c.currentStatus)),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            );
-                          },
-                        )
-                      : ListView(
-                          padding: const EdgeInsets.all(16),
-                          children: [
-                            OutlinedButton.icon(
-                              onPressed: () {
-                                ref.read(localAccessProvider.notifier).clearRole();
-                                context.go('/roles');
-                              },
-                              icon: const Icon(Icons.logout_rounded),
-                              label: const Text('Switch Role'),
+                            const SizedBox(height: 8),
+                            TextField(
+                              controller: _prodCtrl,
+                              decoration: const InputDecoration(
+                                labelText: 'Product',
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            TextField(
+                              controller: _locCtrl,
+                              decoration: const InputDecoration(
+                                labelText: 'Store Location',
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            TextField(
+                              controller: _descCtrl,
+                              decoration: const InputDecoration(
+                                labelText: 'Description',
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            FilledButton(
+                              onPressed: _submitComplaint,
+                              child: const Text('Submit Complaint Locally'),
                             ),
                           ],
                         ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      t['track']!,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 8),
+                    ...items.map(
+                      (c) => Card(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        child: ListTile(
+                          title: Text('${c.complaintCode} • ${c.productName}'),
+                          subtitle: Text('${c.storeLocation} • ${c.syncState}'),
+                          trailing: Chip(label: Text(c.currentStatus)),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            )
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () {
+                    ref.read(localAccessProvider.notifier).clearRole();
+                    context.go('/roles');
+                  },
+                  icon: const Icon(Icons.logout_rounded),
+                  label: const Text('Switch Role'),
+                ),
+              ],
+            ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tabIndex,
         onDestinationSelected: (idx) => setState(() => _tabIndex = idx),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.qr_code_scanner_outlined), selectedIcon: Icon(Icons.qr_code_scanner_rounded), label: 'Scan'),
-          NavigationDestination(icon: Icon(Icons.compare_arrows_outlined), selectedIcon: Icon(Icons.compare_arrows_rounded), label: 'Compare'),
-          NavigationDestination(icon: Icon(Icons.message_outlined), selectedIcon: Icon(Icons.message_rounded), label: 'Complaints'),
-          NavigationDestination(icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Profile'),
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home_rounded),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.qr_code_scanner_outlined),
+            selectedIcon: Icon(Icons.qr_code_scanner_rounded),
+            label: 'Scan',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.compare_arrows_outlined),
+            selectedIcon: Icon(Icons.compare_arrows_rounded),
+            label: 'Compare',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.message_outlined),
+            selectedIcon: Icon(Icons.message_rounded),
+            label: 'Complaints',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline_rounded),
+            selectedIcon: Icon(Icons.person_rounded),
+            label: 'Profile',
+          ),
         ],
       ),
     );

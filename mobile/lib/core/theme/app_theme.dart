@@ -80,9 +80,7 @@ class AppTheme {
           return TextStyle(
             fontSize: 11,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected
-                ? PackSureColors.navy800
-                : PackSureColors.textMuted,
+            color: selected ? PackSureColors.navy800 : PackSureColors.textMuted,
           );
         }),
       ),

@@ -80,11 +80,7 @@ class InspectionOcrService {
 
       extractionIdByImageId[img.id] = extractionId!;
       panelInputs.add(
-        PanelOcrInput(
-          imageId: img.id,
-          panelType: img.panelType,
-          ocr: result,
-        ),
+        PanelOcrInput(imageId: img.id, panelType: img.panelType, ocr: result),
       );
     }
 
@@ -118,7 +114,7 @@ class InspectionOcrService {
             text: (l['text'] as String?) ?? '',
             boundingBox:
                 OcrBoundingBox.fromJson(l['bbox'] as Map<String, dynamic>?) ??
-                    const OcrBoundingBox(left: 0, top: 0, width: 0, height: 0),
+                const OcrBoundingBox(left: 0, top: 0, width: 0, height: 0),
             confidence: (l['confidence'] as num?)?.toDouble(),
             recognizedLanguages:
                 ((l['languages'] as List<dynamic>?) ?? const [])
@@ -130,14 +126,15 @@ class InspectionOcrService {
           text: (b['text'] as String?) ?? '',
           boundingBox:
               OcrBoundingBox.fromJson(b['bbox'] as Map<String, dynamic>?) ??
-                  const OcrBoundingBox(left: 0, top: 0, width: 0, height: 0),
+              const OcrBoundingBox(left: 0, top: 0, width: 0, height: 0),
           lines: lines,
         );
       }).toList();
 
       return OcrRecognitionResult(
         scriptMode: scriptMode,
-        engineName: (map['engineName'] as String?) ?? 'MLKIT_V2_${scriptMode.code}',
+        engineName:
+            (map['engineName'] as String?) ?? 'MLKIT_V2_${scriptMode.code}',
         fullText: (map['fullText'] as String?) ?? '',
         blocks: blocks,
         processingMs: (map['processingMs'] as num?)?.toInt() ?? 0,

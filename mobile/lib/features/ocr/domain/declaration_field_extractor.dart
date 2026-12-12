@@ -59,8 +59,7 @@ class DeclarationFieldExtractor {
           .toList();
     }
 
-    final allUnsupportedTamil =
-        panels.every((p) => p.ocr.isUnsupportedScript);
+    final allUnsupportedTamil = panels.every((p) => p.ocr.isUnsupportedScript);
     if (allUnsupportedTamil) {
       final primaryId = panels.first.imageId;
       return requiredFieldOrder
@@ -131,9 +130,10 @@ class DeclarationFieldExtractor {
             lines[i + 1].imageId == lines[i].imageId &&
             !_looksLikeOtherFieldAnchor(lines[i + 1].line.text)) {
           final nextText = lines[i + 1].line.text.trim();
-          if (RegExp(r'\b\d{6}\b|road|plot|midc|nagar|india|ltd|pvt',
-                  caseSensitive: false)
-              .hasMatch(nextText)) {
+          if (RegExp(
+            r'\b\d{6}\b|road|plot|midc|nagar|india|ltd|pvt',
+            caseSensitive: false,
+          ).hasMatch(nextText)) {
             val = val.isEmpty ? nextText : '$val, $nextText';
           }
         }
@@ -260,8 +260,7 @@ class DeclarationFieldExtractor {
     for (final l in lines) {
       final m = anchored.firstMatch(l.line.text);
       if (m != null) {
-        final incl = RegExp(r'incl', caseSensitive: false)
-                .hasMatch(l.line.text)
+        final incl = RegExp(r'incl', caseSensitive: false).hasMatch(l.line.text)
             ? ' (Incl. of all taxes)'
             : '';
         return _buildMatched(
@@ -273,8 +272,10 @@ class DeclarationFieldExtractor {
       }
     }
 
-    final currencyOnly = RegExp(r'(?:₹|Rs\.?)\s*(\d+(?:\.\d{1,2})?)',
-        caseSensitive: false);
+    final currencyOnly = RegExp(
+      r'(?:₹|Rs\.?)\s*(\d+(?:\.\d{1,2})?)',
+      caseSensitive: false,
+    );
     for (final l in lines) {
       final m = currencyOnly.firstMatch(l.line.text);
       if (m != null) {

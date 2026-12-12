@@ -21,11 +21,13 @@ class MlKitOnDeviceOcrEngine implements OnDeviceOcrEngine {
 
   TextRecognizer _recognizerFor(OcrScriptMode mode) {
     if (mode == OcrScriptMode.devanagari) {
-      return _devanagariRecognizer ??=
-          TextRecognizer(script: TextRecognitionScript.devanagiri);
+      return _devanagariRecognizer ??= TextRecognizer(
+        script: TextRecognitionScript.devanagiri,
+      );
     }
-    return _latinRecognizer ??=
-        TextRecognizer(script: TextRecognitionScript.latin);
+    return _latinRecognizer ??= TextRecognizer(
+      script: TextRecognitionScript.latin,
+    );
   }
 
   @override
@@ -44,8 +46,7 @@ class MlKitOnDeviceOcrEngine implements OnDeviceOcrEngine {
         blocks: const [],
         processingMs: sw.elapsedMilliseconds,
         isUnsupportedScript: true,
-        errorMessage:
-            'Automatic Tamil OCR is not supported by Google ML Kit Text Recognition v2. Preserve the image and use manual transcription.',
+        errorMessage: 'Automatic Tamil OCR is not supported by Google ML Kit Text Recognition v2. Preserve the image and use manual transcription.',
       );
     }
 
@@ -103,8 +104,9 @@ class MlKitOnDeviceOcrEngine implements OnDeviceOcrEngine {
       for (final b in recognized.blocks) {
         final lines = <OcrTextLine>[];
         for (final l in b.lines) {
-          final double? lineConfPct =
-              l.confidence != null ? (l.confidence! * 100.0) : null;
+          final double? lineConfPct = l.confidence != null
+              ? (l.confidence! * 100.0)
+              : null;
           if (lineConfPct != null) {
             confidences.add(lineConfPct);
           }

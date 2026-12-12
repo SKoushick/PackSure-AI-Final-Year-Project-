@@ -83,7 +83,8 @@ class ImageQualityService {
         glarePercent: 0,
         suitableForOcr: false,
         issues: ['Unsupported or corrupted image data'],
-        guidance: 'Unable to decode image. Please retake in JPEG or PNG format.',
+        guidance:
+            'Unable to decode image. Please retake in JPEG or PNG format.',
       );
     }
 
@@ -107,11 +108,12 @@ class ImageQualityService {
     final orientation = origW > origH
         ? 'LANDSCAPE'
         : origH > origW
-            ? 'PORTRAIT'
-            : 'SQUARE';
+        ? 'PORTRAIT'
+        : 'SQUARE';
 
     final issues = <String>[];
-    if (math.min(origW, origH) < minHeight || math.max(origW, origH) < minWidth) {
+    if (math.min(origW, origH) < minHeight ||
+        math.max(origW, origH) < minWidth) {
       issues.add('Low resolution (${origW}x$origH; minimum 640x480)');
     }
 
@@ -160,7 +162,8 @@ class ImageQualityService {
       for (var y = 1; y < h - 1; y++) {
         for (var x = 1; x < w - 1; x++) {
           final center = luma[y * w + x];
-          final lap = luma[(y - 1) * w + x] +
+          final lap =
+              luma[(y - 1) * w + x] +
               luma[(y + 1) * w + x] +
               luma[y * w + (x - 1)] +
               luma[y * w + (x + 1)] -
@@ -177,15 +180,21 @@ class ImageQualityService {
         : 0.0;
 
     if (lapVar < minLaplacianVariance) {
-      issues.add('Blurry image (Laplacian variance ${lapVar.toStringAsFixed(1)} < $minLaplacianVariance)');
+      issues.add(
+        'Blurry image (Laplacian variance ${lapVar.toStringAsFixed(1)} < $minLaplacianVariance)',
+      );
     }
     if (meanLuma < minLuminance) {
-      issues.add('Too dark / underexposed (brightness ${meanLuma.toStringAsFixed(1)})');
+      issues.add(
+        'Too dark / underexposed (brightness ${meanLuma.toStringAsFixed(1)})',
+      );
     } else if (meanLuma > maxLuminance) {
       issues.add('Overexposed (brightness ${meanLuma.toStringAsFixed(1)})');
     }
     if (glarePct > maxGlarePercent) {
-      issues.add('Specular glare detected (${glarePct.toStringAsFixed(1)}% > $maxGlarePercent%)');
+      issues.add(
+        'Specular glare detected (${glarePct.toStringAsFixed(1)}% > $maxGlarePercent%)',
+      );
     }
 
     final pass = issues.isEmpty;

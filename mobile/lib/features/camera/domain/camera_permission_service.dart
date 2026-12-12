@@ -1,12 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-enum CameraAccessStatus {
-  granted,
-  denied,
-  permanentlyDenied,
-  restricted,
-}
+enum CameraAccessStatus { granted, denied, permanentlyDenied, restricted }
 
 abstract class CameraPermissionGateway {
   Future<CameraAccessStatus> checkStatus();

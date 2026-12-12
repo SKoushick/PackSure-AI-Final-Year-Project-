@@ -22,10 +22,18 @@ class AppFileStorage {
     String extension = 'jpg',
   }) async {
     if (inspectionId.trim().isEmpty) {
-      throw ArgumentError.value(inspectionId, 'inspectionId', 'Must not be empty');
+      throw ArgumentError.value(
+        inspectionId,
+        'inspectionId',
+        'Must not be empty',
+      );
     }
     if (bytes.isEmpty) {
-      throw ArgumentError.value(bytes, 'bytes', 'Image bytes must not be empty');
+      throw ArgumentError.value(
+        bytes,
+        'bytes',
+        'Image bytes must not be empty',
+      );
     }
     final root = await _rootDir();
     final dir = Directory(p.join(root.path, 'packsure_media', inspectionId));
@@ -44,10 +52,18 @@ class AppFileStorage {
     required String content,
   }) async {
     if (inspectionId.trim().isEmpty) {
-      throw ArgumentError.value(inspectionId, 'inspectionId', 'Must not be empty');
+      throw ArgumentError.value(
+        inspectionId,
+        'inspectionId',
+        'Must not be empty',
+      );
     }
     if (content.trim().isEmpty) {
-      throw ArgumentError.value(content, 'content', 'Report content must not be empty');
+      throw ArgumentError.value(
+        content,
+        'content',
+        'Report content must not be empty',
+      );
     }
     final root = await _rootDir();
     final dir = Directory(p.join(root.path, 'packsure_reports', inspectionId));
@@ -66,10 +82,18 @@ class AppFileStorage {
     required List<int> pdfBytes,
   }) async {
     if (inspectionId.trim().isEmpty) {
-      throw ArgumentError.value(inspectionId, 'inspectionId', 'Must not be empty');
+      throw ArgumentError.value(
+        inspectionId,
+        'inspectionId',
+        'Must not be empty',
+      );
     }
     if (pdfBytes.isEmpty) {
-      throw ArgumentError.value(pdfBytes, 'pdfBytes', 'PDF bytes must not be empty');
+      throw ArgumentError.value(
+        pdfBytes,
+        'pdfBytes',
+        'PDF bytes must not be empty',
+      );
     }
     final root = await _rootDir();
     final dir = Directory(p.join(root.path, 'packsure_reports', inspectionId));

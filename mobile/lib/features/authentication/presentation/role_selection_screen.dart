@@ -54,8 +54,7 @@ class RoleSelectionScreen extends ConsumerWidget {
           _RoleCard(
             title: 'Legal Metrology Inspector',
             subtitle: 'Insp. R. Deshmukh • Local Demo Mode',
-            description:
-                '7-step package inspection, local SQLite registry, evidence review, complaints & offline queue.',
+            description: '7-step package inspection, local SQLite registry, evidence review, complaints & offline queue.',
             icon: Icons.fact_check_rounded,
             accent: PackSureColors.navy800,
             highlighted: true,
@@ -70,8 +69,7 @@ class RoleSelectionScreen extends ConsumerWidget {
           _RoleCard(
             title: 'Consumer / Citizen',
             subtitle: 'Local Verification & Complaints',
-            description:
-                'Verify package labels, compare unit prices, and file local complaints (EN / हिं / த).',
+            description: 'Verify package labels, compare unit prices, and file local complaints (EN / हिं / த).',
             icon: Icons.shopping_bag_rounded,
             accent: PackSureColors.teal600,
             onTap: () {
@@ -85,8 +83,7 @@ class RoleSelectionScreen extends ConsumerWidget {
           _RoleCard(
             title: 'Product Seller / Packer',
             subtitle: 'Preliminary Compliance Assistance',
-            description:
-                'Pre-print label check, listing validation, and compliance history (non-certification).',
+            description: 'Pre-print label check, listing validation, and compliance history (non-certification).',
             icon: Icons.storefront_rounded,
             accent: PackSureColors.warning,
             onTap: () {
@@ -194,7 +191,10 @@ class _RoleCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, color: PackSureColors.textMuted),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: PackSureColors.textMuted,
+              ),
             ],
           ),
         ),

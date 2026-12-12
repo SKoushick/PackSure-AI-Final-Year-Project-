@@ -151,8 +151,9 @@ class _PackageCameraScreenState extends ConsumerState<PackageCameraScreen>
     try {
       final xFile = await ctrl.takePicture();
       final bytes = await File(xFile.path).readAsBytes();
-      final report =
-          await ref.read(imageQualityServiceProvider).assessBytes(bytes);
+      final report = await ref
+          .read(imageQualityServiceProvider)
+          .assessBytes(bytes);
 
       // Clean up temporary plugin file
       try {
@@ -169,9 +170,8 @@ class _PackageCameraScreenState extends ConsumerState<PackageCameraScreen>
     } catch (e) {
       if (!mounted) return;
       setState(() => _isCapturing = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Capture failed: $e')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Capture failed: $e')));
     }
   }
 
@@ -217,8 +217,11 @@ class _PackageCameraScreenState extends ConsumerState<PackageCameraScreen>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.no_photography_rounded,
-                      size: 44, color: PackSureColors.danger),
+                  const Icon(
+                    Icons.no_photography_rounded,
+                    size: 44,
+                    color: PackSureColors.danger,
+                  ),
                   const SizedBox(height: 12),
                   const Text(
                     'Camera Permission Required',
@@ -231,7 +234,9 @@ class _PackageCameraScreenState extends ConsumerState<PackageCameraScreen>
                         : 'PackSure AI needs camera access to capture Front, Back, and Side package panels.',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                        fontSize: 13, color: PackSureColors.textSecondary),
+                      fontSize: 13,
+                      color: PackSureColors.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   if (permanent)
@@ -262,8 +267,11 @@ class _PackageCameraScreenState extends ConsumerState<PackageCameraScreen>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.error_outline_rounded,
-                      size: 44, color: PackSureColors.danger),
+                  const Icon(
+                    Icons.error_outline_rounded,
+                    size: 44,
+                    color: PackSureColors.danger,
+                  ),
                   const SizedBox(height: 12),
                   Text(
                     _initError ?? 'Camera unavailable',
@@ -287,8 +295,8 @@ class _PackageCameraScreenState extends ConsumerState<PackageCameraScreen>
       final color = r.verdict == ImageQualityVerdict.goodQuality
           ? PackSureColors.success
           : r.verdict == ImageQualityVerdict.retakeRecommended
-              ? PackSureColors.warning
-              : PackSureColors.danger;
+          ? PackSureColors.warning
+          : PackSureColors.danger;
 
       return Column(
         children: [
@@ -402,8 +410,10 @@ class _PackageCameraScreenState extends ConsumerState<PackageCameraScreen>
           child: Column(
             children: [
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.black.withValues(alpha: 0.65),
                   borderRadius: BorderRadius.circular(8),
@@ -419,8 +429,11 @@ class _PackageCameraScreenState extends ConsumerState<PackageCameraScreen>
                 onPressed: _isCapturing ? null : _capturePhoto,
                 child: _isCapturing
                     ? const CircularProgressIndicator(color: Colors.white)
-                    : const Icon(Icons.camera_alt_rounded,
-                        color: Colors.white, size: 32),
+                    : const Icon(
+                        Icons.camera_alt_rounded,
+                        color: Colors.white,
+                        size: 32,
+                      ),
               ),
             ],
           ),

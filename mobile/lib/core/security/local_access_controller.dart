@@ -11,10 +11,7 @@ enum AppRole {
 }
 
 class LocalAccessState {
-  const LocalAccessState({
-    this.activeRole,
-    this.accessMode = 'LOCAL_DEMO',
-  });
+  const LocalAccessState({this.activeRole, this.accessMode = 'LOCAL_DEMO'});
 
   final AppRole? activeRole;
   final String accessMode;
@@ -46,5 +43,5 @@ class LocalAccessController extends Notifier<LocalAccessState> {
 
 final localAccessProvider =
     NotifierProvider<LocalAccessController, LocalAccessState>(
-  LocalAccessController.new,
-);
+      LocalAccessController.new,
+    );

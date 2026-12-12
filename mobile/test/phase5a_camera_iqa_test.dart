@@ -129,23 +129,22 @@ void main() {
       expect(emptyReport.verdict, ImageQualityVerdict.unableToAssess);
       expect(emptyReport.suitableForOcr, isFalse);
 
-      final corruptReport =
-          await service.assessBytes(Uint8List.fromList([1, 2, 3, 4, 5]));
+      final corruptReport = await service.assessBytes(
+        Uint8List.fromList([1, 2, 3, 4, 5]),
+      );
       expect(corruptReport.verdict, ImageQualityVerdict.unableToAssess);
       expect(corruptReport.suitableForOcr, isFalse);
     });
   });
 
   group('PackageCameraScreen permission & initialization states', () {
-    testWidgets('shows permission denied UI and requests on tap',
-        (tester) async {
-      final gateway =
-          _FakeCameraPermissionGateway(CameraAccessStatus.denied);
+    testWidgets('shows permission denied UI and requests on tap', (
+      tester,
+    ) async {
+      final gateway = _FakeCameraPermissionGateway(CameraAccessStatus.denied);
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [
-            cameraPermissionProvider.overrideWithValue(gateway),
-          ],
+          overrides: [cameraPermissionProvider.overrideWithValue(gateway)],
           child: const MaterialApp(
             home: PackageCameraScreen(panelType: 'FRONT'),
           ),
@@ -161,16 +160,15 @@ void main() {
       expect(gateway.requestCount, 2);
     });
 
-    testWidgets('shows Open App Settings when permanently denied',
-        (tester) async {
+    testWidgets('shows Open App Settings when permanently denied', (
+      tester,
+    ) async {
       final gateway = _FakeCameraPermissionGateway(
         CameraAccessStatus.permanentlyDenied,
       );
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [
-            cameraPermissionProvider.overrideWithValue(gateway),
-          ],
+          overrides: [cameraPermissionProvider.overrideWithValue(gateway)],
           child: const MaterialApp(
             home: PackageCameraScreen(panelType: 'BACK'),
           ),
@@ -184,15 +182,13 @@ void main() {
       expect(gateway.settingsCount, 1);
     });
 
-    testWidgets('shows Camera Unavailable when no camera hardware reported',
-        (tester) async {
-      final gateway =
-          _FakeCameraPermissionGateway(CameraAccessStatus.granted);
+    testWidgets('shows Camera Unavailable when no camera hardware reported', (
+      tester,
+    ) async {
+      final gateway = _FakeCameraPermissionGateway(CameraAccessStatus.granted);
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [
-            cameraPermissionProvider.overrideWithValue(gateway),
-          ],
+          overrides: [cameraPermissionProvider.overrideWithValue(gateway)],
           child: MaterialApp(
             home: PackageCameraScreen(
               panelType: 'SIDE',
@@ -208,10 +204,10 @@ void main() {
   });
 
   group('InspectionRepository image storage & deletion', () {
-    test('saves, retrieves, and safely deletes panel images & files',
-        () async {
-      final tempDir =
-          await Directory.systemTemp.createTemp('packsure_phase5a_');
+    test('saves, retrieves, and safely deletes panel images & files', () async {
+      final tempDir = await Directory.systemTemp.createTemp(
+        'packsure_phase5a_',
+      );
       addTearDown(() async {
         if (await tempDir.exists()) {
           await tempDir.delete(recursive: true);
@@ -245,8 +241,9 @@ void main() {
       final savedList = await repo.getPanelImagesForInspection(inspId);
       expect(savedList, hasLength(1));
       expect(savedList.first.id, frontId);
-      final savedFile =
-          await storage.resolveRelativePath(savedList.first.localFilePath);
+      final savedFile = await storage.resolveRelativePath(
+        savedList.first.localFilePath,
+      );
       expect(await savedFile.exists(), isTrue);
 
       await repo.deletePanelImage(
@@ -259,8 +256,9 @@ void main() {
       expect(await savedFile.exists(), isFalse);
 
       // Deleting an already-missing file path should not throw
-      final deletedMissing =
-          await storage.deleteRelativePath(savedList.first.localFilePath);
+      final deletedMissing = await storage.deleteRelativePath(
+        savedList.first.localFilePath,
+      );
       expect(deletedMissing, isFalse);
     });
   });

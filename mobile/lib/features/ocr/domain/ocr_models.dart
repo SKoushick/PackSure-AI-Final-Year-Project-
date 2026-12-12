@@ -45,13 +45,13 @@ class OcrBoundingBox {
   final int imageHeight;
 
   Map<String, dynamic> toJson() => {
-        'x': left,
-        'y': top,
-        'w': width,
-        'h': height,
-        if (imageWidth > 0) 'imgW': imageWidth,
-        if (imageHeight > 0) 'imgH': imageHeight,
-      };
+    'x': left,
+    'y': top,
+    'w': width,
+    'h': height,
+    if (imageWidth > 0) 'imgW': imageWidth,
+    if (imageHeight > 0) 'imgH': imageHeight,
+  };
 
   static OcrBoundingBox? fromJson(Map<String, dynamic>? json) {
     if (json == null) return null;
@@ -87,11 +87,11 @@ class OcrTextLine {
   final List<String> recognizedLanguages;
 
   Map<String, dynamic> toJson() => {
-        'text': text,
-        'bbox': boundingBox.toJson(),
-        if (confidence != null) 'confidence': confidence,
-        'languages': recognizedLanguages,
-      };
+    'text': text,
+    'bbox': boundingBox.toJson(),
+    if (confidence != null) 'confidence': confidence,
+    'languages': recognizedLanguages,
+  };
 }
 
 class OcrTextBlock {
@@ -106,10 +106,10 @@ class OcrTextBlock {
   final List<OcrTextLine> lines;
 
   Map<String, dynamic> toJson() => {
-        'text': text,
-        'bbox': boundingBox.toJson(),
-        'lines': lines.map((l) => l.toJson()).toList(),
-      };
+    'text': text,
+    'bbox': boundingBox.toJson(),
+    'lines': lines.map((l) => l.toJson()).toList(),
+  };
 }
 
 class OcrRecognitionResult {
@@ -140,17 +140,17 @@ class OcrRecognitionResult {
   final String? errorMessage;
 
   Map<String, dynamic> toRawPayloadJson() => {
-        'scriptMode': scriptMode.code,
-        'engineName': engineName,
-        'fullText': fullText,
-        'processingMs': processingMs,
-        'meanOcrConfidence': meanOcrConfidence,
-        'imageWidth': imageWidth,
-        'imageHeight': imageHeight,
-        'isUnsupportedScript': isUnsupportedScript,
-        if (errorMessage != null) 'errorMessage': errorMessage,
-        'blocks': blocks.map((b) => b.toJson()).toList(),
-      };
+    'scriptMode': scriptMode.code,
+    'engineName': engineName,
+    'fullText': fullText,
+    'processingMs': processingMs,
+    'meanOcrConfidence': meanOcrConfidence,
+    'imageWidth': imageWidth,
+    'imageHeight': imageHeight,
+    'isUnsupportedScript': isUnsupportedScript,
+    if (errorMessage != null) 'errorMessage': errorMessage,
+    'blocks': blocks.map((b) => b.toJson()).toList(),
+  };
 }
 
 class CandidateDeclaration {
