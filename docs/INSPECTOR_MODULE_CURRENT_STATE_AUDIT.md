@@ -1,0 +1,24 @@
+# PackSure AI — Inspector Module Current-State Audit
+
+**Date:** 12 December 2026  
+**Branch:** `feature/phase-6b-legal-rule-engine`  
+**Connected Android Device:** `b7bad999` (`OnePlus6` / `ONEPLUS_A6000`, `transport_id:4`)
+
+---
+
+## 1. Audit Table
+
+| Feature | Current implementation | Problem | Required correction | Test method |
+|---|---|---|---|---|
+| **Inspector Profile & Identity** | Hardcoded `'Insp. Rajesh Deshmukh'` & `'demo-inspector-1'` in `inspector_shell.dart` | Missing Inspector ID, Designation, Department, Office, Jurisdiction, District, State, Contact, Role permissions | Add `InspectorProfile` model + persistent `LocalAccessController` / SQLite `Users`+`LocalRoles` backing, clearly labelled `DEMO` | Widget & repository test + OnePlus 6 check |
+| **Inspector Dashboard** | 4 static-style stat cards (`SQLite Inspections`, `Confirmed Violations`, `Open Complaints`, `Sync Mode`) | Missing Completed, Pending, Draft, Manual-Review, Complaints Received/Pending, High-Priority cases, Recent Activity, Empty State CTA | Compute all metrics live from SQLite `Inspections` & `Complaints`; add Recent Activity, High-Priority list, Quick Actions, Empty State | Widget test + OnePlus 6 check |
+| **Create / Resume Inspection** | Step 1 collects only Product Name, Category, Package Type, Sale Channel; drafts cannot be resumed from History | Missing Establishment Name/Address, District/Jurisdiction, Brand, Barcode, Batch/Lot, Location, Notes; tapping `DRAFT` opens Replay instead of Flow | Forward-only Drift `v5 -> v6` migration adding inspection metadata columns; draft resumption in `InspectionFlowScreen`; duplicate-submit guard | Migration test + DB restart test + OnePlus 6 check |
+| **Camera & Package Capture** | Real `camera` + `PackageCameraScreen` + `ImageQualityService` for `FRONT`, `BACK`, `SIDE` | Missing `EVIDENCE` (additional evidence) panel; delete has no confirmation dialog | Add `EVIDENCE` panel capture, delete confirmation dialog, and missing-file resilience | Unit/widget test + OnePlus 6 camera capture |
+| **OCR & Declaration Review** | ML Kit Latin + Devanagari + Tamil manual fallback + `OcrReviewPanel` | Works well; needs inspection ID / source image linkage verification on device | Preserve & verify on OnePlus 6 with real package labels | Unit test + OnePlus 6 OCR test |
+| **Legal Metrology Engine** | Deterministic `LegalRuleEngineService` (12 active, 7 guarded inactive) | Works well; Step 6 review needs per-finding Inspector decision/remarks clarity | Preserve deterministic engine; add explicit Inspector finding confirmation & remarks | Legal unit tests + OnePlus 6 check |
+| **Weight Verification** | Step 6 hardcodes `declaredQtyValue: 200.0, declaredQtyUnit: 'g'` | Ignores actual declared net quantity/unit from OCR; missing unit selector, remarks & `MANUAL_REVIEW_REQUIRED` when MPE unavailable | Read declared qty/unit from declarations or user input, support unit/remarks/date, return `MANUAL_REVIEW_REQUIRED` when MPE table unavailable | Unit/repo test + OnePlus 6 check |
+| **Complaint Management** | Tab 2 lists complaints with `Resolve` and `Convert to Inspection` only | No search, no status filter, no detail sheet/history, no priority assignment with reason, no full workflow statuses | Build full complaint detail/management sheet with search, status filter, priority + reason, remarks, status history, and inspection link | Repo/widget test + OnePlus 6 check |
+| **Review & Finalization** | Step 6 jumps straight to Finalize without full pre-finalization checklist | Missing consolidated pre-finalization summary & incomplete-step guard | Add pre-finalization summary card and block finalization if mandatory steps incomplete | Widget/integration test + OnePlus 6 check |
+| **PDF Open & Share** | Generates valid binary A4 PDF (`pdf` + Noto Sans EN/HI/TA) to app-private storage | **No Open PDF or Share PDF functionality on Android** | Configure Android `FileProvider` + `MethodChannel` in `MainActivity.kt` for `ACTION_VIEW` & `ACTION_SEND`; add Open/Share buttons in Step 7 & History | Unit test + OnePlus 6 PDF open/share test |
+| **Inspection History** | Tab 3 searches by text and 4 status chips; tapping opens `HistoricalReplayScreen` | Missing date/jurisdiction filters, detail view (evidence, PDF open/share, complaint link, audit log), and draft resume | Add Inspection Detail screen (with Draft Resume, PDF Open/Share, Audit Log, Evidence, and Historical Replay button) + date/jurisdiction filters | Widget test + OnePlus 6 check |
+| **Drift Multiple-DB Warning** | `phase6c_post_audit_test.dart` opens two `NativeDatabase.memory()` instances | Emits debug warning because `dontWarnAboutMultipleDatabases` is unset on isolated in-memory test DBs | Verify each test DB uses an independent executor; isolate cleanly in test helper | `flutter test` clean log |

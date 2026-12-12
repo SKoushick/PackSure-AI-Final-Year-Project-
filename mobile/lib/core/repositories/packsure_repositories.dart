@@ -28,6 +28,16 @@ class InspectionRepository {
     String saleChannel = 'RETAIL',
     String? packageId,
     String? sourceComplaintId,
+    String? establishmentName,
+    String? establishmentAddress,
+    String? district,
+    String? jurisdiction,
+    String? sellerOrManufacturer,
+    String? brandName,
+    String? barcode,
+    String? batchNumber,
+    String? inspectionLocation,
+    String? inspectionNotes,
   }) async {
     final id = _uuid.v4();
     final now = DateTime.now().toUtc();
@@ -53,6 +63,16 @@ class InspectionRepository {
               saleChannel: Value(saleChannel),
               referenceDate: refDate,
               overallStatus: const Value('DRAFT'),
+              establishmentName: Value(establishmentName),
+              establishmentAddress: Value(establishmentAddress),
+              district: Value(district),
+              jurisdiction: Value(jurisdiction),
+              sellerOrManufacturer: Value(sellerOrManufacturer),
+              brandName: Value(brandName),
+              barcode: Value(barcode),
+              batchNumber: Value(batchNumber),
+              inspectionLocation: Value(inspectionLocation),
+              inspectionNotes: Value(inspectionNotes),
               syncState: const Value('LOCAL_ONLY'),
               createdAt: now,
             ),
@@ -63,7 +83,7 @@ class InspectionRepository {
           db.complaints,
         )..where((t) => t.id.equals(sourceComplaintId))).write(
           ComplaintsCompanion(
-            currentStatus: const Value('Inspection Initiated'),
+            currentStatus: const Value('INSPECTION_REQUIRED'),
             updatedAt: Value(now),
           ),
         );
@@ -86,6 +106,98 @@ class InspectionRepository {
     });
 
     return id;
+  }
+
+  Future<void> updateDraftInspection({
+    required String inspectionId,
+    required String inspectorId,
+    required String productName,
+    required String category,
+    required String packageType,
+    required String saleChannel,
+    String? establishmentName,
+    String? establishmentAddress,
+    String? district,
+    String? jurisdiction,
+    String? sellerOrManufacturer,
+    String? brandName,
+    String? barcode,
+    String? batchNumber,
+    String? inspectionLocation,
+    String? inspectionNotes,
+  }) async {
+    final now = DateTime.now().toUtc();
+    await db.transaction(() async {
+      await (db.update(
+        db.inspections,
+      )..where((t) => t.id.equals(inspectionId))).write(
+        InspectionsCompanion(
+          productName: Value(productName),
+          category: Value(category),
+          packageType: Value(packageType),
+          saleChannel: Value(saleChannel),
+          establishmentName: Value(establishmentName),
+          establishmentAddress: Value(establishmentAddress),
+          district: Value(district),
+          jurisdiction: Value(jurisdiction),
+          sellerOrManufacturer: Value(sellerOrManufacturer),
+          brandName: Value(brandName),
+          barcode: Value(barcode),
+          batchNumber: Value(batchNumber),
+          inspectionLocation: Value(inspectionLocation),
+          inspectionNotes: Value(inspectionNotes),
+        ),
+      );
+      await db
+          .into(db.auditLogs)
+          .insert(
+            AuditLogsCompanion.insert(
+              id: _uuid.v4(),
+              actorId: inspectorId,
+              actorRole: 'INSPECTOR',
+              entityType: 'INSPECTION',
+              entityId: inspectionId,
+              action: 'UPDATED_DRAFT',
+              note: Value('Updated draft metadata for $productName'),
+              createdAt: now,
+            ),
+          );
+    });
+  }
+
+  Future<Inspection?> getInspectionById(String inspectionId) {
+    return (db.select(
+      db.inspections,
+    )..where((t) => t.id.equals(inspectionId))).getSingleOrNull();
+  }
+
+  Future<WeightVerification?> getWeightVerification(String inspectionId) {
+    return (db.select(
+      db.weightVerifications,
+    )..where((t) => t.inspectionId.equals(inspectionId))).getSingleOrNull();
+  }
+
+  Future<List<InspectorReview>> getReviewsForInspection(String inspectionId) {
+    return (db.select(db.inspectorReviews)
+          ..where((t) => t.inspectionId.equals(inspectionId))
+          ..orderBy([(t) => OrderingTerm.desc(t.reviewedAt)]))
+        .get();
+  }
+
+  Future<List<AuditLog>> getAuditLogsForInspection(String inspectionId) {
+    return (db.select(db.auditLogs)
+          ..where((t) => t.entityId.equals(inspectionId))
+          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
+        .get();
+  }
+
+  Future<List<ValidationResult>> getValidationsForInspection(
+    String inspectionId,
+  ) {
+    return (db.select(db.validationResults)
+          ..where((t) => t.inspectionId.equals(inspectionId))
+          ..orderBy([(t) => OrderingTerm.desc(t.evaluatedAt)]))
+        .get();
   }
 
   Future<String> savePanelImage({
@@ -303,6 +415,8 @@ class InspectionRepository {
     required double measuredWeightValue,
     required String measuredUnit,
     required String scaleIdentifier,
+    String? remarks,
+    String legalBasisStatus = 'MANUAL_REVIEW_REQUIRED',
   }) async {
     final now = DateTime.now().toUtc();
     await db
@@ -316,6 +430,8 @@ class InspectionRepository {
             measuredWeightValue: measuredWeightValue,
             measuredUnit: measuredUnit,
             scaleIdentifier: scaleIdentifier,
+            remarks: Value(remarks),
+            legalBasisStatus: Value(legalBasisStatus),
             measuredAt: now,
           ),
         );
@@ -387,6 +503,8 @@ class InspectionRepository {
   Future<List<Inspection>> listInspections({
     String? query,
     String? status,
+    String? jurisdiction,
+    String? datePrefix,
   }) async {
     final all = await (db.select(
       db.inspections,
@@ -394,13 +512,24 @@ class InspectionRepository {
     return all.where((row) {
       final matchesStatus =
           status == null || status == 'All' || row.overallStatus == status;
+      final matchesJur =
+          jurisdiction == null ||
+          jurisdiction == 'All' ||
+          (row.jurisdiction ?? '').toLowerCase() == jurisdiction.toLowerCase();
+      final matchesDate =
+          datePrefix == null ||
+          datePrefix.trim().isEmpty ||
+          row.referenceDate.startsWith(datePrefix.trim());
       final q = (query ?? '').trim().toLowerCase();
       final matchesQuery =
           q.isEmpty ||
           row.productName.toLowerCase().contains(q) ||
           row.inspectionCode.toLowerCase().contains(q) ||
-          row.category.toLowerCase().contains(q);
-      return matchesStatus && matchesQuery;
+          row.category.toLowerCase().contains(q) ||
+          (row.establishmentName ?? '').toLowerCase().contains(q) ||
+          (row.district ?? '').toLowerCase().contains(q) ||
+          (row.jurisdiction ?? '').toLowerCase().contains(q);
+      return matchesStatus && matchesJur && matchesDate && matchesQuery;
     }).toList();
   }
 
@@ -704,10 +833,162 @@ class ComplaintRepository {
     });
   }
 
-  Future<List<Complaint>> listComplaints() {
-    return (db.select(
+  Future<void> updateComplaintManagement({
+    required String complaintId,
+    required String actorId,
+    required String newStatus,
+    String? newPriority,
+    String? assignedInspectorId,
+    required String note,
+  }) async {
+    final now = DateTime.now().toUtc();
+    await db.transaction(() async {
+      final existing = await (db.select(
+        db.complaints,
+      )..where((t) => t.id.equals(complaintId))).getSingle();
+
+      await (db.update(
+        db.complaints,
+      )..where((t) => t.id.equals(complaintId))).write(
+        ComplaintsCompanion(
+          currentStatus: Value(newStatus),
+          priority: newPriority != null
+              ? Value(newPriority)
+              : const Value.absent(),
+          assignedInspectorId: assignedInspectorId != null
+              ? Value(assignedInspectorId)
+              : const Value.absent(),
+          updatedAt: Value(now),
+        ),
+      );
+
+      await db
+          .into(db.complaintStatusHistory)
+          .insert(
+            ComplaintStatusHistoryCompanion.insert(
+              id: _uuid.v4(),
+              complaintId: complaintId,
+              previousStatus: Value(existing.currentStatus),
+              newStatus: newStatus,
+              changedBy: actorId,
+              note: Value(note),
+              changedAt: now,
+            ),
+          );
+
+      await db
+          .into(db.auditLogs)
+          .insert(
+            AuditLogsCompanion.insert(
+              id: _uuid.v4(),
+              actorId: actorId,
+              actorRole: 'INSPECTOR',
+              entityType: 'COMPLAINT',
+              entityId: complaintId,
+              action: 'COMPLAINT_UPDATED',
+              previousStateJson: Value(
+                jsonEncode({
+                  'status': existing.currentStatus,
+                  'priority': existing.priority,
+                }),
+              ),
+              newStateJson: Value(
+                jsonEncode({
+                  'status': newStatus,
+                  'priority': newPriority ?? existing.priority,
+                }),
+              ),
+              note: Value(note),
+              createdAt: now,
+            ),
+          );
+    });
+  }
+
+  Future<List<ComplaintStatusHistoryData>> getComplaintHistory(
+    String complaintId,
+  ) {
+    return (db.select(db.complaintStatusHistory)
+          ..where((t) => t.complaintId.equals(complaintId))
+          ..orderBy([(t) => OrderingTerm.desc(t.changedAt)]))
+        .get();
+  }
+
+  Future<List<Complaint>> listComplaints({
+    String? query,
+    String? status,
+  }) async {
+    final all = await (db.select(
       db.complaints,
     )..orderBy([(t) => OrderingTerm.desc(t.createdAt)])).get();
+    return all.where((c) {
+      final matchesStatus =
+          status == null || status == 'All' || c.currentStatus == status;
+      final q = (query ?? '').trim().toLowerCase();
+      final matchesQ =
+          q.isEmpty ||
+          c.complaintCode.toLowerCase().contains(q) ||
+          c.productName.toLowerCase().contains(q) ||
+          c.storeLocation.toLowerCase().contains(q) ||
+          c.reason.toLowerCase().contains(q);
+      return matchesStatus && matchesQ;
+    }).toList();
+  }
+}
+
+class InspectorProfileRepository {
+  InspectorProfileRepository(this.db);
+  final AppDatabase db;
+
+  Future<User?> getInspectorProfile([String id = 'demo-inspector-1']) {
+    return (db.select(
+      db.users,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+  }
+
+  Future<void> updateInspectorProfile({
+    required String id,
+    required String fullName,
+    String? designation,
+    String? department,
+    String? officeName,
+    String? jurisdiction,
+    String? district,
+    String? stateName,
+    String? phone,
+    String? email,
+  }) async {
+    final now = DateTime.now().toUtc();
+    await db.transaction(() async {
+      await (db.update(db.users)..where((t) => t.id.equals(id))).write(
+        UsersCompanion(
+          fullName: Value(fullName),
+          designation: Value(designation),
+          department: Value(department),
+          officeName: Value(officeName),
+          jurisdiction: Value(jurisdiction),
+          district: Value(district),
+          stateName: Value(stateName),
+          phone: Value(phone),
+          email: Value(email),
+          updatedAt: Value(now),
+        ),
+      );
+      await db
+          .into(db.auditLogs)
+          .insert(
+            AuditLogsCompanion.insert(
+              id: _uuid.v4(),
+              actorId: id,
+              actorRole: 'INSPECTOR',
+              entityType: 'INSPECTOR_PROFILE',
+              entityId: id,
+              action: 'PROFILE_UPDATED',
+              note: Value('Updated local demo profile for $fullName'),
+              createdAt: now,
+            ),
+          );
+    });
   }
 }
 
@@ -1182,4 +1463,7 @@ final reportRepoProvider = Provider<ReportRepository>(
     ref.watch(appDatabaseProvider),
     ref.watch(appFileStorageProvider),
   ),
+);
+final inspectorProfileRepoProvider = Provider<InspectorProfileRepository>(
+  (ref) => InspectorProfileRepository(ref.watch(appDatabaseProvider)),
 );

@@ -102,6 +102,72 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _designationMeta = const VerificationMeta(
+    'designation',
+  );
+  @override
+  late final GeneratedColumn<String> designation = GeneratedColumn<String>(
+    'designation',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _departmentMeta = const VerificationMeta(
+    'department',
+  );
+  @override
+  late final GeneratedColumn<String> department = GeneratedColumn<String>(
+    'department',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _officeNameMeta = const VerificationMeta(
+    'officeName',
+  );
+  @override
+  late final GeneratedColumn<String> officeName = GeneratedColumn<String>(
+    'office_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _jurisdictionMeta = const VerificationMeta(
+    'jurisdiction',
+  );
+  @override
+  late final GeneratedColumn<String> jurisdiction = GeneratedColumn<String>(
+    'jurisdiction',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _districtMeta = const VerificationMeta(
+    'district',
+  );
+  @override
+  late final GeneratedColumn<String> district = GeneratedColumn<String>(
+    'district',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _stateNameMeta = const VerificationMeta(
+    'stateName',
+  );
+  @override
+  late final GeneratedColumn<String> stateName = GeneratedColumn<String>(
+    'state_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -134,6 +200,12 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
     preferredLanguage,
     isDemoUser,
     isActive,
+    designation,
+    department,
+    officeName,
+    jurisdiction,
+    district,
+    stateName,
     createdAt,
     updatedAt,
   ];
@@ -204,6 +276,48 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
         isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta),
       );
     }
+    if (data.containsKey('designation')) {
+      context.handle(
+        _designationMeta,
+        designation.isAcceptableOrUnknown(
+          data['designation']!,
+          _designationMeta,
+        ),
+      );
+    }
+    if (data.containsKey('department')) {
+      context.handle(
+        _departmentMeta,
+        department.isAcceptableOrUnknown(data['department']!, _departmentMeta),
+      );
+    }
+    if (data.containsKey('office_name')) {
+      context.handle(
+        _officeNameMeta,
+        officeName.isAcceptableOrUnknown(data['office_name']!, _officeNameMeta),
+      );
+    }
+    if (data.containsKey('jurisdiction')) {
+      context.handle(
+        _jurisdictionMeta,
+        jurisdiction.isAcceptableOrUnknown(
+          data['jurisdiction']!,
+          _jurisdictionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('district')) {
+      context.handle(
+        _districtMeta,
+        district.isAcceptableOrUnknown(data['district']!, _districtMeta),
+      );
+    }
+    if (data.containsKey('state_name')) {
+      context.handle(
+        _stateNameMeta,
+        stateName.isAcceptableOrUnknown(data['state_name']!, _stateNameMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -261,6 +375,30 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
         DriftSqlType.bool,
         data['${effectivePrefix}is_active'],
       )!,
+      designation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}designation'],
+      ),
+      department: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}department'],
+      ),
+      officeName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}office_name'],
+      ),
+      jurisdiction: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}jurisdiction'],
+      ),
+      district: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}district'],
+      ),
+      stateName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}state_name'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -287,6 +425,12 @@ class User extends DataClass implements Insertable<User> {
   final String preferredLanguage;
   final bool isDemoUser;
   final bool isActive;
+  final String? designation;
+  final String? department;
+  final String? officeName;
+  final String? jurisdiction;
+  final String? district;
+  final String? stateName;
   final DateTime createdAt;
   final DateTime updatedAt;
   const User({
@@ -298,6 +442,12 @@ class User extends DataClass implements Insertable<User> {
     required this.preferredLanguage,
     required this.isDemoUser,
     required this.isActive,
+    this.designation,
+    this.department,
+    this.officeName,
+    this.jurisdiction,
+    this.district,
+    this.stateName,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -318,6 +468,24 @@ class User extends DataClass implements Insertable<User> {
     map['preferred_language'] = Variable<String>(preferredLanguage);
     map['is_demo_user'] = Variable<bool>(isDemoUser);
     map['is_active'] = Variable<bool>(isActive);
+    if (!nullToAbsent || designation != null) {
+      map['designation'] = Variable<String>(designation);
+    }
+    if (!nullToAbsent || department != null) {
+      map['department'] = Variable<String>(department);
+    }
+    if (!nullToAbsent || officeName != null) {
+      map['office_name'] = Variable<String>(officeName);
+    }
+    if (!nullToAbsent || jurisdiction != null) {
+      map['jurisdiction'] = Variable<String>(jurisdiction);
+    }
+    if (!nullToAbsent || district != null) {
+      map['district'] = Variable<String>(district);
+    }
+    if (!nullToAbsent || stateName != null) {
+      map['state_name'] = Variable<String>(stateName);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -339,6 +507,24 @@ class User extends DataClass implements Insertable<User> {
       preferredLanguage: Value(preferredLanguage),
       isDemoUser: Value(isDemoUser),
       isActive: Value(isActive),
+      designation: designation == null && nullToAbsent
+          ? const Value.absent()
+          : Value(designation),
+      department: department == null && nullToAbsent
+          ? const Value.absent()
+          : Value(department),
+      officeName: officeName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(officeName),
+      jurisdiction: jurisdiction == null && nullToAbsent
+          ? const Value.absent()
+          : Value(jurisdiction),
+      district: district == null && nullToAbsent
+          ? const Value.absent()
+          : Value(district),
+      stateName: stateName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(stateName),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -358,6 +544,12 @@ class User extends DataClass implements Insertable<User> {
       preferredLanguage: serializer.fromJson<String>(json['preferredLanguage']),
       isDemoUser: serializer.fromJson<bool>(json['isDemoUser']),
       isActive: serializer.fromJson<bool>(json['isActive']),
+      designation: serializer.fromJson<String?>(json['designation']),
+      department: serializer.fromJson<String?>(json['department']),
+      officeName: serializer.fromJson<String?>(json['officeName']),
+      jurisdiction: serializer.fromJson<String?>(json['jurisdiction']),
+      district: serializer.fromJson<String?>(json['district']),
+      stateName: serializer.fromJson<String?>(json['stateName']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -374,6 +566,12 @@ class User extends DataClass implements Insertable<User> {
       'preferredLanguage': serializer.toJson<String>(preferredLanguage),
       'isDemoUser': serializer.toJson<bool>(isDemoUser),
       'isActive': serializer.toJson<bool>(isActive),
+      'designation': serializer.toJson<String?>(designation),
+      'department': serializer.toJson<String?>(department),
+      'officeName': serializer.toJson<String?>(officeName),
+      'jurisdiction': serializer.toJson<String?>(jurisdiction),
+      'district': serializer.toJson<String?>(district),
+      'stateName': serializer.toJson<String?>(stateName),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -388,6 +586,12 @@ class User extends DataClass implements Insertable<User> {
     String? preferredLanguage,
     bool? isDemoUser,
     bool? isActive,
+    Value<String?> designation = const Value.absent(),
+    Value<String?> department = const Value.absent(),
+    Value<String?> officeName = const Value.absent(),
+    Value<String?> jurisdiction = const Value.absent(),
+    Value<String?> district = const Value.absent(),
+    Value<String?> stateName = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => User(
@@ -399,6 +603,12 @@ class User extends DataClass implements Insertable<User> {
     preferredLanguage: preferredLanguage ?? this.preferredLanguage,
     isDemoUser: isDemoUser ?? this.isDemoUser,
     isActive: isActive ?? this.isActive,
+    designation: designation.present ? designation.value : this.designation,
+    department: department.present ? department.value : this.department,
+    officeName: officeName.present ? officeName.value : this.officeName,
+    jurisdiction: jurisdiction.present ? jurisdiction.value : this.jurisdiction,
+    district: district.present ? district.value : this.district,
+    stateName: stateName.present ? stateName.value : this.stateName,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -416,6 +626,20 @@ class User extends DataClass implements Insertable<User> {
           ? data.isDemoUser.value
           : this.isDemoUser,
       isActive: data.isActive.present ? data.isActive.value : this.isActive,
+      designation: data.designation.present
+          ? data.designation.value
+          : this.designation,
+      department: data.department.present
+          ? data.department.value
+          : this.department,
+      officeName: data.officeName.present
+          ? data.officeName.value
+          : this.officeName,
+      jurisdiction: data.jurisdiction.present
+          ? data.jurisdiction.value
+          : this.jurisdiction,
+      district: data.district.present ? data.district.value : this.district,
+      stateName: data.stateName.present ? data.stateName.value : this.stateName,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -432,6 +656,12 @@ class User extends DataClass implements Insertable<User> {
           ..write('preferredLanguage: $preferredLanguage, ')
           ..write('isDemoUser: $isDemoUser, ')
           ..write('isActive: $isActive, ')
+          ..write('designation: $designation, ')
+          ..write('department: $department, ')
+          ..write('officeName: $officeName, ')
+          ..write('jurisdiction: $jurisdiction, ')
+          ..write('district: $district, ')
+          ..write('stateName: $stateName, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -448,6 +678,12 @@ class User extends DataClass implements Insertable<User> {
     preferredLanguage,
     isDemoUser,
     isActive,
+    designation,
+    department,
+    officeName,
+    jurisdiction,
+    district,
+    stateName,
     createdAt,
     updatedAt,
   );
@@ -463,6 +699,12 @@ class User extends DataClass implements Insertable<User> {
           other.preferredLanguage == this.preferredLanguage &&
           other.isDemoUser == this.isDemoUser &&
           other.isActive == this.isActive &&
+          other.designation == this.designation &&
+          other.department == this.department &&
+          other.officeName == this.officeName &&
+          other.jurisdiction == this.jurisdiction &&
+          other.district == this.district &&
+          other.stateName == this.stateName &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -476,6 +718,12 @@ class UsersCompanion extends UpdateCompanion<User> {
   final Value<String> preferredLanguage;
   final Value<bool> isDemoUser;
   final Value<bool> isActive;
+  final Value<String?> designation;
+  final Value<String?> department;
+  final Value<String?> officeName;
+  final Value<String?> jurisdiction;
+  final Value<String?> district;
+  final Value<String?> stateName;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -488,6 +736,12 @@ class UsersCompanion extends UpdateCompanion<User> {
     this.preferredLanguage = const Value.absent(),
     this.isDemoUser = const Value.absent(),
     this.isActive = const Value.absent(),
+    this.designation = const Value.absent(),
+    this.department = const Value.absent(),
+    this.officeName = const Value.absent(),
+    this.jurisdiction = const Value.absent(),
+    this.district = const Value.absent(),
+    this.stateName = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -501,6 +755,12 @@ class UsersCompanion extends UpdateCompanion<User> {
     this.preferredLanguage = const Value.absent(),
     this.isDemoUser = const Value.absent(),
     this.isActive = const Value.absent(),
+    this.designation = const Value.absent(),
+    this.department = const Value.absent(),
+    this.officeName = const Value.absent(),
+    this.jurisdiction = const Value.absent(),
+    this.district = const Value.absent(),
+    this.stateName = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
@@ -517,6 +777,12 @@ class UsersCompanion extends UpdateCompanion<User> {
     Expression<String>? preferredLanguage,
     Expression<bool>? isDemoUser,
     Expression<bool>? isActive,
+    Expression<String>? designation,
+    Expression<String>? department,
+    Expression<String>? officeName,
+    Expression<String>? jurisdiction,
+    Expression<String>? district,
+    Expression<String>? stateName,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -530,6 +796,12 @@ class UsersCompanion extends UpdateCompanion<User> {
       if (preferredLanguage != null) 'preferred_language': preferredLanguage,
       if (isDemoUser != null) 'is_demo_user': isDemoUser,
       if (isActive != null) 'is_active': isActive,
+      if (designation != null) 'designation': designation,
+      if (department != null) 'department': department,
+      if (officeName != null) 'office_name': officeName,
+      if (jurisdiction != null) 'jurisdiction': jurisdiction,
+      if (district != null) 'district': district,
+      if (stateName != null) 'state_name': stateName,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -545,6 +817,12 @@ class UsersCompanion extends UpdateCompanion<User> {
     Value<String>? preferredLanguage,
     Value<bool>? isDemoUser,
     Value<bool>? isActive,
+    Value<String?>? designation,
+    Value<String?>? department,
+    Value<String?>? officeName,
+    Value<String?>? jurisdiction,
+    Value<String?>? district,
+    Value<String?>? stateName,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -558,6 +836,12 @@ class UsersCompanion extends UpdateCompanion<User> {
       preferredLanguage: preferredLanguage ?? this.preferredLanguage,
       isDemoUser: isDemoUser ?? this.isDemoUser,
       isActive: isActive ?? this.isActive,
+      designation: designation ?? this.designation,
+      department: department ?? this.department,
+      officeName: officeName ?? this.officeName,
+      jurisdiction: jurisdiction ?? this.jurisdiction,
+      district: district ?? this.district,
+      stateName: stateName ?? this.stateName,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -591,6 +875,24 @@ class UsersCompanion extends UpdateCompanion<User> {
     if (isActive.present) {
       map['is_active'] = Variable<bool>(isActive.value);
     }
+    if (designation.present) {
+      map['designation'] = Variable<String>(designation.value);
+    }
+    if (department.present) {
+      map['department'] = Variable<String>(department.value);
+    }
+    if (officeName.present) {
+      map['office_name'] = Variable<String>(officeName.value);
+    }
+    if (jurisdiction.present) {
+      map['jurisdiction'] = Variable<String>(jurisdiction.value);
+    }
+    if (district.present) {
+      map['district'] = Variable<String>(district.value);
+    }
+    if (stateName.present) {
+      map['state_name'] = Variable<String>(stateName.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -614,6 +916,12 @@ class UsersCompanion extends UpdateCompanion<User> {
           ..write('preferredLanguage: $preferredLanguage, ')
           ..write('isDemoUser: $isDemoUser, ')
           ..write('isActive: $isActive, ')
+          ..write('designation: $designation, ')
+          ..write('department: $department, ')
+          ..write('officeName: $officeName, ')
+          ..write('jurisdiction: $jurisdiction, ')
+          ..write('district: $district, ')
+          ..write('stateName: $stateName, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -5893,6 +6201,117 @@ class $InspectionsTable extends Inspections
     requiredDuringInsert: false,
     defaultValue: const Constant('DRAFT'),
   );
+  static const VerificationMeta _establishmentNameMeta = const VerificationMeta(
+    'establishmentName',
+  );
+  @override
+  late final GeneratedColumn<String> establishmentName =
+      GeneratedColumn<String>(
+        'establishment_name',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _establishmentAddressMeta =
+      const VerificationMeta('establishmentAddress');
+  @override
+  late final GeneratedColumn<String> establishmentAddress =
+      GeneratedColumn<String>(
+        'establishment_address',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _districtMeta = const VerificationMeta(
+    'district',
+  );
+  @override
+  late final GeneratedColumn<String> district = GeneratedColumn<String>(
+    'district',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _jurisdictionMeta = const VerificationMeta(
+    'jurisdiction',
+  );
+  @override
+  late final GeneratedColumn<String> jurisdiction = GeneratedColumn<String>(
+    'jurisdiction',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sellerOrManufacturerMeta =
+      const VerificationMeta('sellerOrManufacturer');
+  @override
+  late final GeneratedColumn<String> sellerOrManufacturer =
+      GeneratedColumn<String>(
+        'seller_or_manufacturer',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _brandNameMeta = const VerificationMeta(
+    'brandName',
+  );
+  @override
+  late final GeneratedColumn<String> brandName = GeneratedColumn<String>(
+    'brand_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _barcodeMeta = const VerificationMeta(
+    'barcode',
+  );
+  @override
+  late final GeneratedColumn<String> barcode = GeneratedColumn<String>(
+    'barcode',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _batchNumberMeta = const VerificationMeta(
+    'batchNumber',
+  );
+  @override
+  late final GeneratedColumn<String> batchNumber = GeneratedColumn<String>(
+    'batch_number',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _inspectionLocationMeta =
+      const VerificationMeta('inspectionLocation');
+  @override
+  late final GeneratedColumn<String> inspectionLocation =
+      GeneratedColumn<String>(
+        'inspection_location',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _inspectionNotesMeta = const VerificationMeta(
+    'inspectionNotes',
+  );
+  @override
+  late final GeneratedColumn<String> inspectionNotes = GeneratedColumn<String>(
+    'inspection_notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _riskScoreMeta = const VerificationMeta(
     'riskScore',
   );
@@ -5952,6 +6371,16 @@ class $InspectionsTable extends Inspections
     saleChannel,
     referenceDate,
     overallStatus,
+    establishmentName,
+    establishmentAddress,
+    district,
+    jurisdiction,
+    sellerOrManufacturer,
+    brandName,
+    barcode,
+    batchNumber,
+    inspectionLocation,
+    inspectionNotes,
     riskScore,
     syncState,
     createdAt,
@@ -6081,6 +6510,87 @@ class $InspectionsTable extends Inspections
         ),
       );
     }
+    if (data.containsKey('establishment_name')) {
+      context.handle(
+        _establishmentNameMeta,
+        establishmentName.isAcceptableOrUnknown(
+          data['establishment_name']!,
+          _establishmentNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('establishment_address')) {
+      context.handle(
+        _establishmentAddressMeta,
+        establishmentAddress.isAcceptableOrUnknown(
+          data['establishment_address']!,
+          _establishmentAddressMeta,
+        ),
+      );
+    }
+    if (data.containsKey('district')) {
+      context.handle(
+        _districtMeta,
+        district.isAcceptableOrUnknown(data['district']!, _districtMeta),
+      );
+    }
+    if (data.containsKey('jurisdiction')) {
+      context.handle(
+        _jurisdictionMeta,
+        jurisdiction.isAcceptableOrUnknown(
+          data['jurisdiction']!,
+          _jurisdictionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('seller_or_manufacturer')) {
+      context.handle(
+        _sellerOrManufacturerMeta,
+        sellerOrManufacturer.isAcceptableOrUnknown(
+          data['seller_or_manufacturer']!,
+          _sellerOrManufacturerMeta,
+        ),
+      );
+    }
+    if (data.containsKey('brand_name')) {
+      context.handle(
+        _brandNameMeta,
+        brandName.isAcceptableOrUnknown(data['brand_name']!, _brandNameMeta),
+      );
+    }
+    if (data.containsKey('barcode')) {
+      context.handle(
+        _barcodeMeta,
+        barcode.isAcceptableOrUnknown(data['barcode']!, _barcodeMeta),
+      );
+    }
+    if (data.containsKey('batch_number')) {
+      context.handle(
+        _batchNumberMeta,
+        batchNumber.isAcceptableOrUnknown(
+          data['batch_number']!,
+          _batchNumberMeta,
+        ),
+      );
+    }
+    if (data.containsKey('inspection_location')) {
+      context.handle(
+        _inspectionLocationMeta,
+        inspectionLocation.isAcceptableOrUnknown(
+          data['inspection_location']!,
+          _inspectionLocationMeta,
+        ),
+      );
+    }
+    if (data.containsKey('inspection_notes')) {
+      context.handle(
+        _inspectionNotesMeta,
+        inspectionNotes.isAcceptableOrUnknown(
+          data['inspection_notes']!,
+          _inspectionNotesMeta,
+        ),
+      );
+    }
     if (data.containsKey('risk_score')) {
       context.handle(
         _riskScoreMeta,
@@ -6167,6 +6677,46 @@ class $InspectionsTable extends Inspections
         DriftSqlType.string,
         data['${effectivePrefix}overall_status'],
       )!,
+      establishmentName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}establishment_name'],
+      ),
+      establishmentAddress: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}establishment_address'],
+      ),
+      district: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}district'],
+      ),
+      jurisdiction: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}jurisdiction'],
+      ),
+      sellerOrManufacturer: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}seller_or_manufacturer'],
+      ),
+      brandName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}brand_name'],
+      ),
+      barcode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}barcode'],
+      ),
+      batchNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}batch_number'],
+      ),
+      inspectionLocation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}inspection_location'],
+      ),
+      inspectionNotes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}inspection_notes'],
+      ),
       riskScore: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}risk_score'],
@@ -6205,6 +6755,16 @@ class Inspection extends DataClass implements Insertable<Inspection> {
   final String saleChannel;
   final String referenceDate;
   final String overallStatus;
+  final String? establishmentName;
+  final String? establishmentAddress;
+  final String? district;
+  final String? jurisdiction;
+  final String? sellerOrManufacturer;
+  final String? brandName;
+  final String? barcode;
+  final String? batchNumber;
+  final String? inspectionLocation;
+  final String? inspectionNotes;
   final double? riskScore;
   final String syncState;
   final DateTime createdAt;
@@ -6222,6 +6782,16 @@ class Inspection extends DataClass implements Insertable<Inspection> {
     required this.saleChannel,
     required this.referenceDate,
     required this.overallStatus,
+    this.establishmentName,
+    this.establishmentAddress,
+    this.district,
+    this.jurisdiction,
+    this.sellerOrManufacturer,
+    this.brandName,
+    this.barcode,
+    this.batchNumber,
+    this.inspectionLocation,
+    this.inspectionNotes,
     this.riskScore,
     required this.syncState,
     required this.createdAt,
@@ -6246,6 +6816,36 @@ class Inspection extends DataClass implements Insertable<Inspection> {
     map['sale_channel'] = Variable<String>(saleChannel);
     map['reference_date'] = Variable<String>(referenceDate);
     map['overall_status'] = Variable<String>(overallStatus);
+    if (!nullToAbsent || establishmentName != null) {
+      map['establishment_name'] = Variable<String>(establishmentName);
+    }
+    if (!nullToAbsent || establishmentAddress != null) {
+      map['establishment_address'] = Variable<String>(establishmentAddress);
+    }
+    if (!nullToAbsent || district != null) {
+      map['district'] = Variable<String>(district);
+    }
+    if (!nullToAbsent || jurisdiction != null) {
+      map['jurisdiction'] = Variable<String>(jurisdiction);
+    }
+    if (!nullToAbsent || sellerOrManufacturer != null) {
+      map['seller_or_manufacturer'] = Variable<String>(sellerOrManufacturer);
+    }
+    if (!nullToAbsent || brandName != null) {
+      map['brand_name'] = Variable<String>(brandName);
+    }
+    if (!nullToAbsent || barcode != null) {
+      map['barcode'] = Variable<String>(barcode);
+    }
+    if (!nullToAbsent || batchNumber != null) {
+      map['batch_number'] = Variable<String>(batchNumber);
+    }
+    if (!nullToAbsent || inspectionLocation != null) {
+      map['inspection_location'] = Variable<String>(inspectionLocation);
+    }
+    if (!nullToAbsent || inspectionNotes != null) {
+      map['inspection_notes'] = Variable<String>(inspectionNotes);
+    }
     if (!nullToAbsent || riskScore != null) {
       map['risk_score'] = Variable<double>(riskScore);
     }
@@ -6275,6 +6875,36 @@ class Inspection extends DataClass implements Insertable<Inspection> {
       saleChannel: Value(saleChannel),
       referenceDate: Value(referenceDate),
       overallStatus: Value(overallStatus),
+      establishmentName: establishmentName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(establishmentName),
+      establishmentAddress: establishmentAddress == null && nullToAbsent
+          ? const Value.absent()
+          : Value(establishmentAddress),
+      district: district == null && nullToAbsent
+          ? const Value.absent()
+          : Value(district),
+      jurisdiction: jurisdiction == null && nullToAbsent
+          ? const Value.absent()
+          : Value(jurisdiction),
+      sellerOrManufacturer: sellerOrManufacturer == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sellerOrManufacturer),
+      brandName: brandName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(brandName),
+      barcode: barcode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(barcode),
+      batchNumber: batchNumber == null && nullToAbsent
+          ? const Value.absent()
+          : Value(batchNumber),
+      inspectionLocation: inspectionLocation == null && nullToAbsent
+          ? const Value.absent()
+          : Value(inspectionLocation),
+      inspectionNotes: inspectionNotes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(inspectionNotes),
       riskScore: riskScore == null && nullToAbsent
           ? const Value.absent()
           : Value(riskScore),
@@ -6306,6 +6936,24 @@ class Inspection extends DataClass implements Insertable<Inspection> {
       saleChannel: serializer.fromJson<String>(json['saleChannel']),
       referenceDate: serializer.fromJson<String>(json['referenceDate']),
       overallStatus: serializer.fromJson<String>(json['overallStatus']),
+      establishmentName: serializer.fromJson<String?>(
+        json['establishmentName'],
+      ),
+      establishmentAddress: serializer.fromJson<String?>(
+        json['establishmentAddress'],
+      ),
+      district: serializer.fromJson<String?>(json['district']),
+      jurisdiction: serializer.fromJson<String?>(json['jurisdiction']),
+      sellerOrManufacturer: serializer.fromJson<String?>(
+        json['sellerOrManufacturer'],
+      ),
+      brandName: serializer.fromJson<String?>(json['brandName']),
+      barcode: serializer.fromJson<String?>(json['barcode']),
+      batchNumber: serializer.fromJson<String?>(json['batchNumber']),
+      inspectionLocation: serializer.fromJson<String?>(
+        json['inspectionLocation'],
+      ),
+      inspectionNotes: serializer.fromJson<String?>(json['inspectionNotes']),
       riskScore: serializer.fromJson<double?>(json['riskScore']),
       syncState: serializer.fromJson<String>(json['syncState']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -6328,6 +6976,16 @@ class Inspection extends DataClass implements Insertable<Inspection> {
       'saleChannel': serializer.toJson<String>(saleChannel),
       'referenceDate': serializer.toJson<String>(referenceDate),
       'overallStatus': serializer.toJson<String>(overallStatus),
+      'establishmentName': serializer.toJson<String?>(establishmentName),
+      'establishmentAddress': serializer.toJson<String?>(establishmentAddress),
+      'district': serializer.toJson<String?>(district),
+      'jurisdiction': serializer.toJson<String?>(jurisdiction),
+      'sellerOrManufacturer': serializer.toJson<String?>(sellerOrManufacturer),
+      'brandName': serializer.toJson<String?>(brandName),
+      'barcode': serializer.toJson<String?>(barcode),
+      'batchNumber': serializer.toJson<String?>(batchNumber),
+      'inspectionLocation': serializer.toJson<String?>(inspectionLocation),
+      'inspectionNotes': serializer.toJson<String?>(inspectionNotes),
       'riskScore': serializer.toJson<double?>(riskScore),
       'syncState': serializer.toJson<String>(syncState),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -6348,6 +7006,16 @@ class Inspection extends DataClass implements Insertable<Inspection> {
     String? saleChannel,
     String? referenceDate,
     String? overallStatus,
+    Value<String?> establishmentName = const Value.absent(),
+    Value<String?> establishmentAddress = const Value.absent(),
+    Value<String?> district = const Value.absent(),
+    Value<String?> jurisdiction = const Value.absent(),
+    Value<String?> sellerOrManufacturer = const Value.absent(),
+    Value<String?> brandName = const Value.absent(),
+    Value<String?> barcode = const Value.absent(),
+    Value<String?> batchNumber = const Value.absent(),
+    Value<String?> inspectionLocation = const Value.absent(),
+    Value<String?> inspectionNotes = const Value.absent(),
     Value<double?> riskScore = const Value.absent(),
     String? syncState,
     DateTime? createdAt,
@@ -6367,6 +7035,26 @@ class Inspection extends DataClass implements Insertable<Inspection> {
     saleChannel: saleChannel ?? this.saleChannel,
     referenceDate: referenceDate ?? this.referenceDate,
     overallStatus: overallStatus ?? this.overallStatus,
+    establishmentName: establishmentName.present
+        ? establishmentName.value
+        : this.establishmentName,
+    establishmentAddress: establishmentAddress.present
+        ? establishmentAddress.value
+        : this.establishmentAddress,
+    district: district.present ? district.value : this.district,
+    jurisdiction: jurisdiction.present ? jurisdiction.value : this.jurisdiction,
+    sellerOrManufacturer: sellerOrManufacturer.present
+        ? sellerOrManufacturer.value
+        : this.sellerOrManufacturer,
+    brandName: brandName.present ? brandName.value : this.brandName,
+    barcode: barcode.present ? barcode.value : this.barcode,
+    batchNumber: batchNumber.present ? batchNumber.value : this.batchNumber,
+    inspectionLocation: inspectionLocation.present
+        ? inspectionLocation.value
+        : this.inspectionLocation,
+    inspectionNotes: inspectionNotes.present
+        ? inspectionNotes.value
+        : this.inspectionNotes,
     riskScore: riskScore.present ? riskScore.value : this.riskScore,
     syncState: syncState ?? this.syncState,
     createdAt: createdAt ?? this.createdAt,
@@ -6404,6 +7092,30 @@ class Inspection extends DataClass implements Insertable<Inspection> {
       overallStatus: data.overallStatus.present
           ? data.overallStatus.value
           : this.overallStatus,
+      establishmentName: data.establishmentName.present
+          ? data.establishmentName.value
+          : this.establishmentName,
+      establishmentAddress: data.establishmentAddress.present
+          ? data.establishmentAddress.value
+          : this.establishmentAddress,
+      district: data.district.present ? data.district.value : this.district,
+      jurisdiction: data.jurisdiction.present
+          ? data.jurisdiction.value
+          : this.jurisdiction,
+      sellerOrManufacturer: data.sellerOrManufacturer.present
+          ? data.sellerOrManufacturer.value
+          : this.sellerOrManufacturer,
+      brandName: data.brandName.present ? data.brandName.value : this.brandName,
+      barcode: data.barcode.present ? data.barcode.value : this.barcode,
+      batchNumber: data.batchNumber.present
+          ? data.batchNumber.value
+          : this.batchNumber,
+      inspectionLocation: data.inspectionLocation.present
+          ? data.inspectionLocation.value
+          : this.inspectionLocation,
+      inspectionNotes: data.inspectionNotes.present
+          ? data.inspectionNotes.value
+          : this.inspectionNotes,
       riskScore: data.riskScore.present ? data.riskScore.value : this.riskScore,
       syncState: data.syncState.present ? data.syncState.value : this.syncState,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
@@ -6428,6 +7140,16 @@ class Inspection extends DataClass implements Insertable<Inspection> {
           ..write('saleChannel: $saleChannel, ')
           ..write('referenceDate: $referenceDate, ')
           ..write('overallStatus: $overallStatus, ')
+          ..write('establishmentName: $establishmentName, ')
+          ..write('establishmentAddress: $establishmentAddress, ')
+          ..write('district: $district, ')
+          ..write('jurisdiction: $jurisdiction, ')
+          ..write('sellerOrManufacturer: $sellerOrManufacturer, ')
+          ..write('brandName: $brandName, ')
+          ..write('barcode: $barcode, ')
+          ..write('batchNumber: $batchNumber, ')
+          ..write('inspectionLocation: $inspectionLocation, ')
+          ..write('inspectionNotes: $inspectionNotes, ')
           ..write('riskScore: $riskScore, ')
           ..write('syncState: $syncState, ')
           ..write('createdAt: $createdAt, ')
@@ -6437,7 +7159,7 @@ class Inspection extends DataClass implements Insertable<Inspection> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     inspectionCode,
     inspectorId,
@@ -6450,11 +7172,21 @@ class Inspection extends DataClass implements Insertable<Inspection> {
     saleChannel,
     referenceDate,
     overallStatus,
+    establishmentName,
+    establishmentAddress,
+    district,
+    jurisdiction,
+    sellerOrManufacturer,
+    brandName,
+    barcode,
+    batchNumber,
+    inspectionLocation,
+    inspectionNotes,
     riskScore,
     syncState,
     createdAt,
     finalizedAt,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -6471,6 +7203,16 @@ class Inspection extends DataClass implements Insertable<Inspection> {
           other.saleChannel == this.saleChannel &&
           other.referenceDate == this.referenceDate &&
           other.overallStatus == this.overallStatus &&
+          other.establishmentName == this.establishmentName &&
+          other.establishmentAddress == this.establishmentAddress &&
+          other.district == this.district &&
+          other.jurisdiction == this.jurisdiction &&
+          other.sellerOrManufacturer == this.sellerOrManufacturer &&
+          other.brandName == this.brandName &&
+          other.barcode == this.barcode &&
+          other.batchNumber == this.batchNumber &&
+          other.inspectionLocation == this.inspectionLocation &&
+          other.inspectionNotes == this.inspectionNotes &&
           other.riskScore == this.riskScore &&
           other.syncState == this.syncState &&
           other.createdAt == this.createdAt &&
@@ -6490,6 +7232,16 @@ class InspectionsCompanion extends UpdateCompanion<Inspection> {
   final Value<String> saleChannel;
   final Value<String> referenceDate;
   final Value<String> overallStatus;
+  final Value<String?> establishmentName;
+  final Value<String?> establishmentAddress;
+  final Value<String?> district;
+  final Value<String?> jurisdiction;
+  final Value<String?> sellerOrManufacturer;
+  final Value<String?> brandName;
+  final Value<String?> barcode;
+  final Value<String?> batchNumber;
+  final Value<String?> inspectionLocation;
+  final Value<String?> inspectionNotes;
   final Value<double?> riskScore;
   final Value<String> syncState;
   final Value<DateTime> createdAt;
@@ -6508,6 +7260,16 @@ class InspectionsCompanion extends UpdateCompanion<Inspection> {
     this.saleChannel = const Value.absent(),
     this.referenceDate = const Value.absent(),
     this.overallStatus = const Value.absent(),
+    this.establishmentName = const Value.absent(),
+    this.establishmentAddress = const Value.absent(),
+    this.district = const Value.absent(),
+    this.jurisdiction = const Value.absent(),
+    this.sellerOrManufacturer = const Value.absent(),
+    this.brandName = const Value.absent(),
+    this.barcode = const Value.absent(),
+    this.batchNumber = const Value.absent(),
+    this.inspectionLocation = const Value.absent(),
+    this.inspectionNotes = const Value.absent(),
     this.riskScore = const Value.absent(),
     this.syncState = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -6527,6 +7289,16 @@ class InspectionsCompanion extends UpdateCompanion<Inspection> {
     this.saleChannel = const Value.absent(),
     required String referenceDate,
     this.overallStatus = const Value.absent(),
+    this.establishmentName = const Value.absent(),
+    this.establishmentAddress = const Value.absent(),
+    this.district = const Value.absent(),
+    this.jurisdiction = const Value.absent(),
+    this.sellerOrManufacturer = const Value.absent(),
+    this.brandName = const Value.absent(),
+    this.barcode = const Value.absent(),
+    this.batchNumber = const Value.absent(),
+    this.inspectionLocation = const Value.absent(),
+    this.inspectionNotes = const Value.absent(),
     this.riskScore = const Value.absent(),
     this.syncState = const Value.absent(),
     required DateTime createdAt,
@@ -6554,6 +7326,16 @@ class InspectionsCompanion extends UpdateCompanion<Inspection> {
     Expression<String>? saleChannel,
     Expression<String>? referenceDate,
     Expression<String>? overallStatus,
+    Expression<String>? establishmentName,
+    Expression<String>? establishmentAddress,
+    Expression<String>? district,
+    Expression<String>? jurisdiction,
+    Expression<String>? sellerOrManufacturer,
+    Expression<String>? brandName,
+    Expression<String>? barcode,
+    Expression<String>? batchNumber,
+    Expression<String>? inspectionLocation,
+    Expression<String>? inspectionNotes,
     Expression<double>? riskScore,
     Expression<String>? syncState,
     Expression<DateTime>? createdAt,
@@ -6573,6 +7355,18 @@ class InspectionsCompanion extends UpdateCompanion<Inspection> {
       if (saleChannel != null) 'sale_channel': saleChannel,
       if (referenceDate != null) 'reference_date': referenceDate,
       if (overallStatus != null) 'overall_status': overallStatus,
+      if (establishmentName != null) 'establishment_name': establishmentName,
+      if (establishmentAddress != null)
+        'establishment_address': establishmentAddress,
+      if (district != null) 'district': district,
+      if (jurisdiction != null) 'jurisdiction': jurisdiction,
+      if (sellerOrManufacturer != null)
+        'seller_or_manufacturer': sellerOrManufacturer,
+      if (brandName != null) 'brand_name': brandName,
+      if (barcode != null) 'barcode': barcode,
+      if (batchNumber != null) 'batch_number': batchNumber,
+      if (inspectionLocation != null) 'inspection_location': inspectionLocation,
+      if (inspectionNotes != null) 'inspection_notes': inspectionNotes,
       if (riskScore != null) 'risk_score': riskScore,
       if (syncState != null) 'sync_state': syncState,
       if (createdAt != null) 'created_at': createdAt,
@@ -6594,6 +7388,16 @@ class InspectionsCompanion extends UpdateCompanion<Inspection> {
     Value<String>? saleChannel,
     Value<String>? referenceDate,
     Value<String>? overallStatus,
+    Value<String?>? establishmentName,
+    Value<String?>? establishmentAddress,
+    Value<String?>? district,
+    Value<String?>? jurisdiction,
+    Value<String?>? sellerOrManufacturer,
+    Value<String?>? brandName,
+    Value<String?>? barcode,
+    Value<String?>? batchNumber,
+    Value<String?>? inspectionLocation,
+    Value<String?>? inspectionNotes,
     Value<double?>? riskScore,
     Value<String>? syncState,
     Value<DateTime>? createdAt,
@@ -6613,6 +7417,16 @@ class InspectionsCompanion extends UpdateCompanion<Inspection> {
       saleChannel: saleChannel ?? this.saleChannel,
       referenceDate: referenceDate ?? this.referenceDate,
       overallStatus: overallStatus ?? this.overallStatus,
+      establishmentName: establishmentName ?? this.establishmentName,
+      establishmentAddress: establishmentAddress ?? this.establishmentAddress,
+      district: district ?? this.district,
+      jurisdiction: jurisdiction ?? this.jurisdiction,
+      sellerOrManufacturer: sellerOrManufacturer ?? this.sellerOrManufacturer,
+      brandName: brandName ?? this.brandName,
+      barcode: barcode ?? this.barcode,
+      batchNumber: batchNumber ?? this.batchNumber,
+      inspectionLocation: inspectionLocation ?? this.inspectionLocation,
+      inspectionNotes: inspectionNotes ?? this.inspectionNotes,
       riskScore: riskScore ?? this.riskScore,
       syncState: syncState ?? this.syncState,
       createdAt: createdAt ?? this.createdAt,
@@ -6660,6 +7474,40 @@ class InspectionsCompanion extends UpdateCompanion<Inspection> {
     if (overallStatus.present) {
       map['overall_status'] = Variable<String>(overallStatus.value);
     }
+    if (establishmentName.present) {
+      map['establishment_name'] = Variable<String>(establishmentName.value);
+    }
+    if (establishmentAddress.present) {
+      map['establishment_address'] = Variable<String>(
+        establishmentAddress.value,
+      );
+    }
+    if (district.present) {
+      map['district'] = Variable<String>(district.value);
+    }
+    if (jurisdiction.present) {
+      map['jurisdiction'] = Variable<String>(jurisdiction.value);
+    }
+    if (sellerOrManufacturer.present) {
+      map['seller_or_manufacturer'] = Variable<String>(
+        sellerOrManufacturer.value,
+      );
+    }
+    if (brandName.present) {
+      map['brand_name'] = Variable<String>(brandName.value);
+    }
+    if (barcode.present) {
+      map['barcode'] = Variable<String>(barcode.value);
+    }
+    if (batchNumber.present) {
+      map['batch_number'] = Variable<String>(batchNumber.value);
+    }
+    if (inspectionLocation.present) {
+      map['inspection_location'] = Variable<String>(inspectionLocation.value);
+    }
+    if (inspectionNotes.present) {
+      map['inspection_notes'] = Variable<String>(inspectionNotes.value);
+    }
     if (riskScore.present) {
       map['risk_score'] = Variable<double>(riskScore.value);
     }
@@ -6693,6 +7541,16 @@ class InspectionsCompanion extends UpdateCompanion<Inspection> {
           ..write('saleChannel: $saleChannel, ')
           ..write('referenceDate: $referenceDate, ')
           ..write('overallStatus: $overallStatus, ')
+          ..write('establishmentName: $establishmentName, ')
+          ..write('establishmentAddress: $establishmentAddress, ')
+          ..write('district: $district, ')
+          ..write('jurisdiction: $jurisdiction, ')
+          ..write('sellerOrManufacturer: $sellerOrManufacturer, ')
+          ..write('brandName: $brandName, ')
+          ..write('barcode: $barcode, ')
+          ..write('batchNumber: $batchNumber, ')
+          ..write('inspectionLocation: $inspectionLocation, ')
+          ..write('inspectionNotes: $inspectionNotes, ')
           ..write('riskScore: $riskScore, ')
           ..write('syncState: $syncState, ')
           ..write('createdAt: $createdAt, ')
@@ -11174,6 +12032,29 @@ class $WeightVerificationsTable extends WeightVerifications
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _remarksMeta = const VerificationMeta(
+    'remarks',
+  );
+  @override
+  late final GeneratedColumn<String> remarks = GeneratedColumn<String>(
+    'remarks',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _legalBasisStatusMeta = const VerificationMeta(
+    'legalBasisStatus',
+  );
+  @override
+  late final GeneratedColumn<String> legalBasisStatus = GeneratedColumn<String>(
+    'legal_basis_status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('MANUAL_REVIEW_REQUIRED'),
+  );
   static const VerificationMeta _measuredAtMeta = const VerificationMeta(
     'measuredAt',
   );
@@ -11195,6 +12076,8 @@ class $WeightVerificationsTable extends WeightVerifications
     measuredUnit,
     scaleIdentifier,
     evidenceImageRelPath,
+    remarks,
+    legalBasisStatus,
     measuredAt,
   ];
   @override
@@ -11289,6 +12172,21 @@ class $WeightVerificationsTable extends WeightVerifications
         ),
       );
     }
+    if (data.containsKey('remarks')) {
+      context.handle(
+        _remarksMeta,
+        remarks.isAcceptableOrUnknown(data['remarks']!, _remarksMeta),
+      );
+    }
+    if (data.containsKey('legal_basis_status')) {
+      context.handle(
+        _legalBasisStatusMeta,
+        legalBasisStatus.isAcceptableOrUnknown(
+          data['legal_basis_status']!,
+          _legalBasisStatusMeta,
+        ),
+      );
+    }
     if (data.containsKey('measured_at')) {
       context.handle(
         _measuredAtMeta,
@@ -11338,6 +12236,14 @@ class $WeightVerificationsTable extends WeightVerifications
         DriftSqlType.string,
         data['${effectivePrefix}evidence_image_rel_path'],
       ),
+      remarks: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remarks'],
+      ),
+      legalBasisStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}legal_basis_status'],
+      )!,
       measuredAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}measured_at'],
@@ -11361,6 +12267,8 @@ class WeightVerification extends DataClass
   final String measuredUnit;
   final String scaleIdentifier;
   final String? evidenceImageRelPath;
+  final String? remarks;
+  final String legalBasisStatus;
   final DateTime measuredAt;
   const WeightVerification({
     required this.id,
@@ -11371,6 +12279,8 @@ class WeightVerification extends DataClass
     required this.measuredUnit,
     required this.scaleIdentifier,
     this.evidenceImageRelPath,
+    this.remarks,
+    required this.legalBasisStatus,
     required this.measuredAt,
   });
   @override
@@ -11386,6 +12296,10 @@ class WeightVerification extends DataClass
     if (!nullToAbsent || evidenceImageRelPath != null) {
       map['evidence_image_rel_path'] = Variable<String>(evidenceImageRelPath);
     }
+    if (!nullToAbsent || remarks != null) {
+      map['remarks'] = Variable<String>(remarks);
+    }
+    map['legal_basis_status'] = Variable<String>(legalBasisStatus);
     map['measured_at'] = Variable<DateTime>(measuredAt);
     return map;
   }
@@ -11402,6 +12316,10 @@ class WeightVerification extends DataClass
       evidenceImageRelPath: evidenceImageRelPath == null && nullToAbsent
           ? const Value.absent()
           : Value(evidenceImageRelPath),
+      remarks: remarks == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remarks),
+      legalBasisStatus: Value(legalBasisStatus),
       measuredAt: Value(measuredAt),
     );
   }
@@ -11424,6 +12342,8 @@ class WeightVerification extends DataClass
       evidenceImageRelPath: serializer.fromJson<String?>(
         json['evidenceImageRelPath'],
       ),
+      remarks: serializer.fromJson<String?>(json['remarks']),
+      legalBasisStatus: serializer.fromJson<String>(json['legalBasisStatus']),
       measuredAt: serializer.fromJson<DateTime>(json['measuredAt']),
     );
   }
@@ -11439,6 +12359,8 @@ class WeightVerification extends DataClass
       'measuredUnit': serializer.toJson<String>(measuredUnit),
       'scaleIdentifier': serializer.toJson<String>(scaleIdentifier),
       'evidenceImageRelPath': serializer.toJson<String?>(evidenceImageRelPath),
+      'remarks': serializer.toJson<String?>(remarks),
+      'legalBasisStatus': serializer.toJson<String>(legalBasisStatus),
       'measuredAt': serializer.toJson<DateTime>(measuredAt),
     };
   }
@@ -11452,6 +12374,8 @@ class WeightVerification extends DataClass
     String? measuredUnit,
     String? scaleIdentifier,
     Value<String?> evidenceImageRelPath = const Value.absent(),
+    Value<String?> remarks = const Value.absent(),
+    String? legalBasisStatus,
     DateTime? measuredAt,
   }) => WeightVerification(
     id: id ?? this.id,
@@ -11464,6 +12388,8 @@ class WeightVerification extends DataClass
     evidenceImageRelPath: evidenceImageRelPath.present
         ? evidenceImageRelPath.value
         : this.evidenceImageRelPath,
+    remarks: remarks.present ? remarks.value : this.remarks,
+    legalBasisStatus: legalBasisStatus ?? this.legalBasisStatus,
     measuredAt: measuredAt ?? this.measuredAt,
   );
   WeightVerification copyWithCompanion(WeightVerificationsCompanion data) {
@@ -11490,6 +12416,10 @@ class WeightVerification extends DataClass
       evidenceImageRelPath: data.evidenceImageRelPath.present
           ? data.evidenceImageRelPath.value
           : this.evidenceImageRelPath,
+      remarks: data.remarks.present ? data.remarks.value : this.remarks,
+      legalBasisStatus: data.legalBasisStatus.present
+          ? data.legalBasisStatus.value
+          : this.legalBasisStatus,
       measuredAt: data.measuredAt.present
           ? data.measuredAt.value
           : this.measuredAt,
@@ -11507,6 +12437,8 @@ class WeightVerification extends DataClass
           ..write('measuredUnit: $measuredUnit, ')
           ..write('scaleIdentifier: $scaleIdentifier, ')
           ..write('evidenceImageRelPath: $evidenceImageRelPath, ')
+          ..write('remarks: $remarks, ')
+          ..write('legalBasisStatus: $legalBasisStatus, ')
           ..write('measuredAt: $measuredAt')
           ..write(')'))
         .toString();
@@ -11522,6 +12454,8 @@ class WeightVerification extends DataClass
     measuredUnit,
     scaleIdentifier,
     evidenceImageRelPath,
+    remarks,
+    legalBasisStatus,
     measuredAt,
   );
   @override
@@ -11536,6 +12470,8 @@ class WeightVerification extends DataClass
           other.measuredUnit == this.measuredUnit &&
           other.scaleIdentifier == this.scaleIdentifier &&
           other.evidenceImageRelPath == this.evidenceImageRelPath &&
+          other.remarks == this.remarks &&
+          other.legalBasisStatus == this.legalBasisStatus &&
           other.measuredAt == this.measuredAt);
 }
 
@@ -11548,6 +12484,8 @@ class WeightVerificationsCompanion extends UpdateCompanion<WeightVerification> {
   final Value<String> measuredUnit;
   final Value<String> scaleIdentifier;
   final Value<String?> evidenceImageRelPath;
+  final Value<String?> remarks;
+  final Value<String> legalBasisStatus;
   final Value<DateTime> measuredAt;
   final Value<int> rowid;
   const WeightVerificationsCompanion({
@@ -11559,6 +12497,8 @@ class WeightVerificationsCompanion extends UpdateCompanion<WeightVerification> {
     this.measuredUnit = const Value.absent(),
     this.scaleIdentifier = const Value.absent(),
     this.evidenceImageRelPath = const Value.absent(),
+    this.remarks = const Value.absent(),
+    this.legalBasisStatus = const Value.absent(),
     this.measuredAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -11571,6 +12511,8 @@ class WeightVerificationsCompanion extends UpdateCompanion<WeightVerification> {
     required String measuredUnit,
     required String scaleIdentifier,
     this.evidenceImageRelPath = const Value.absent(),
+    this.remarks = const Value.absent(),
+    this.legalBasisStatus = const Value.absent(),
     required DateTime measuredAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -11590,6 +12532,8 @@ class WeightVerificationsCompanion extends UpdateCompanion<WeightVerification> {
     Expression<String>? measuredUnit,
     Expression<String>? scaleIdentifier,
     Expression<String>? evidenceImageRelPath,
+    Expression<String>? remarks,
+    Expression<String>? legalBasisStatus,
     Expression<DateTime>? measuredAt,
     Expression<int>? rowid,
   }) {
@@ -11604,6 +12548,8 @@ class WeightVerificationsCompanion extends UpdateCompanion<WeightVerification> {
       if (scaleIdentifier != null) 'scale_identifier': scaleIdentifier,
       if (evidenceImageRelPath != null)
         'evidence_image_rel_path': evidenceImageRelPath,
+      if (remarks != null) 'remarks': remarks,
+      if (legalBasisStatus != null) 'legal_basis_status': legalBasisStatus,
       if (measuredAt != null) 'measured_at': measuredAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -11618,6 +12564,8 @@ class WeightVerificationsCompanion extends UpdateCompanion<WeightVerification> {
     Value<String>? measuredUnit,
     Value<String>? scaleIdentifier,
     Value<String?>? evidenceImageRelPath,
+    Value<String?>? remarks,
+    Value<String>? legalBasisStatus,
     Value<DateTime>? measuredAt,
     Value<int>? rowid,
   }) {
@@ -11630,6 +12578,8 @@ class WeightVerificationsCompanion extends UpdateCompanion<WeightVerification> {
       measuredUnit: measuredUnit ?? this.measuredUnit,
       scaleIdentifier: scaleIdentifier ?? this.scaleIdentifier,
       evidenceImageRelPath: evidenceImageRelPath ?? this.evidenceImageRelPath,
+      remarks: remarks ?? this.remarks,
+      legalBasisStatus: legalBasisStatus ?? this.legalBasisStatus,
       measuredAt: measuredAt ?? this.measuredAt,
       rowid: rowid ?? this.rowid,
     );
@@ -11666,6 +12616,12 @@ class WeightVerificationsCompanion extends UpdateCompanion<WeightVerification> {
         evidenceImageRelPath.value,
       );
     }
+    if (remarks.present) {
+      map['remarks'] = Variable<String>(remarks.value);
+    }
+    if (legalBasisStatus.present) {
+      map['legal_basis_status'] = Variable<String>(legalBasisStatus.value);
+    }
     if (measuredAt.present) {
       map['measured_at'] = Variable<DateTime>(measuredAt.value);
     }
@@ -11686,6 +12642,8 @@ class WeightVerificationsCompanion extends UpdateCompanion<WeightVerification> {
           ..write('measuredUnit: $measuredUnit, ')
           ..write('scaleIdentifier: $scaleIdentifier, ')
           ..write('evidenceImageRelPath: $evidenceImageRelPath, ')
+          ..write('remarks: $remarks, ')
+          ..write('legalBasisStatus: $legalBasisStatus, ')
           ..write('measuredAt: $measuredAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -14528,6 +15486,12 @@ typedef $$UsersTableCreateCompanionBuilder = UsersCompanion Function({
   Value<String> preferredLanguage,
   Value<bool> isDemoUser,
   Value<bool> isActive,
+  Value<String?> designation,
+  Value<String?> department,
+  Value<String?> officeName,
+  Value<String?> jurisdiction,
+  Value<String?> district,
+  Value<String?> stateName,
   required DateTime createdAt,
   required DateTime updatedAt,
   Value<int> rowid,
@@ -14541,6 +15505,12 @@ typedef $$UsersTableUpdateCompanionBuilder = UsersCompanion Function({
   Value<String> preferredLanguage,
   Value<bool> isDemoUser,
   Value<bool> isActive,
+  Value<String?> designation,
+  Value<String?> department,
+  Value<String?> officeName,
+  Value<String?> jurisdiction,
+  Value<String?> district,
+  Value<String?> stateName,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<int> rowid,
@@ -14789,6 +15759,36 @@ class $$UsersTableFilterComposer extends Composer<_$AppDatabase, $UsersTable> {
 
   ColumnFilters<bool> get isActive => $composableBuilder(
     column: $table.isActive,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get designation => $composableBuilder(
+    column: $table.designation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get department => $composableBuilder(
+    column: $table.department,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get officeName => $composableBuilder(
+    column: $table.officeName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get jurisdiction => $composableBuilder(
+    column: $table.jurisdiction,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get district => $composableBuilder(
+    column: $table.district,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get stateName => $composableBuilder(
+    column: $table.stateName,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -15103,6 +16103,36 @@ class $$UsersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get designation => $composableBuilder(
+    column: $table.designation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get department => $composableBuilder(
+    column: $table.department,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get officeName => $composableBuilder(
+    column: $table.officeName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get jurisdiction => $composableBuilder(
+    column: $table.jurisdiction,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get district => $composableBuilder(
+    column: $table.district,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get stateName => $composableBuilder(
+    column: $table.stateName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -15150,6 +16180,32 @@ class $$UsersTableAnnotationComposer
 
   GeneratedColumn<bool> get isActive =>
       $composableBuilder(column: $table.isActive, builder: (column) => column);
+
+  GeneratedColumn<String> get designation => $composableBuilder(
+    column: $table.designation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get department => $composableBuilder(
+    column: $table.department,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get officeName => $composableBuilder(
+    column: $table.officeName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get jurisdiction => $composableBuilder(
+    column: $table.jurisdiction,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get district =>
+      $composableBuilder(column: $table.district, builder: (column) => column);
+
+  GeneratedColumn<String> get stateName =>
+      $composableBuilder(column: $table.stateName, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -15457,6 +16513,12 @@ class $$UsersTableTableManager
                 Value<String> preferredLanguage = const Value.absent(),
                 Value<bool> isDemoUser = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
+                Value<String?> designation = const Value.absent(),
+                Value<String?> department = const Value.absent(),
+                Value<String?> officeName = const Value.absent(),
+                Value<String?> jurisdiction = const Value.absent(),
+                Value<String?> district = const Value.absent(),
+                Value<String?> stateName = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -15469,6 +16531,12 @@ class $$UsersTableTableManager
                 preferredLanguage: preferredLanguage,
                 isDemoUser: isDemoUser,
                 isActive: isActive,
+                designation: designation,
+                department: department,
+                officeName: officeName,
+                jurisdiction: jurisdiction,
+                district: district,
+                stateName: stateName,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -15483,6 +16551,12 @@ class $$UsersTableTableManager
                 Value<String> preferredLanguage = const Value.absent(),
                 Value<bool> isDemoUser = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
+                Value<String?> designation = const Value.absent(),
+                Value<String?> department = const Value.absent(),
+                Value<String?> officeName = const Value.absent(),
+                Value<String?> jurisdiction = const Value.absent(),
+                Value<String?> district = const Value.absent(),
+                Value<String?> stateName = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -15495,6 +16569,12 @@ class $$UsersTableTableManager
                 preferredLanguage: preferredLanguage,
                 isDemoUser: isDemoUser,
                 isActive: isActive,
+                designation: designation,
+                department: department,
+                officeName: officeName,
+                jurisdiction: jurisdiction,
+                district: district,
+                stateName: stateName,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -20258,6 +21338,16 @@ typedef $$InspectionsTableCreateCompanionBuilder =
       Value<String> saleChannel,
       required String referenceDate,
       Value<String> overallStatus,
+      Value<String?> establishmentName,
+      Value<String?> establishmentAddress,
+      Value<String?> district,
+      Value<String?> jurisdiction,
+      Value<String?> sellerOrManufacturer,
+      Value<String?> brandName,
+      Value<String?> barcode,
+      Value<String?> batchNumber,
+      Value<String?> inspectionLocation,
+      Value<String?> inspectionNotes,
       Value<double?> riskScore,
       Value<String> syncState,
       required DateTime createdAt,
@@ -20278,6 +21368,16 @@ typedef $$InspectionsTableUpdateCompanionBuilder =
       Value<String> saleChannel,
       Value<String> referenceDate,
       Value<String> overallStatus,
+      Value<String?> establishmentName,
+      Value<String?> establishmentAddress,
+      Value<String?> district,
+      Value<String?> jurisdiction,
+      Value<String?> sellerOrManufacturer,
+      Value<String?> brandName,
+      Value<String?> barcode,
+      Value<String?> batchNumber,
+      Value<String?> inspectionLocation,
+      Value<String?> inspectionNotes,
       Value<double?> riskScore,
       Value<String> syncState,
       Value<DateTime> createdAt,
@@ -20563,6 +21663,56 @@ class $$InspectionsTableFilterComposer
 
   ColumnFilters<String> get overallStatus => $composableBuilder(
     column: $table.overallStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get establishmentName => $composableBuilder(
+    column: $table.establishmentName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get establishmentAddress => $composableBuilder(
+    column: $table.establishmentAddress,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get district => $composableBuilder(
+    column: $table.district,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get jurisdiction => $composableBuilder(
+    column: $table.jurisdiction,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sellerOrManufacturer => $composableBuilder(
+    column: $table.sellerOrManufacturer,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get brandName => $composableBuilder(
+    column: $table.brandName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get barcode => $composableBuilder(
+    column: $table.barcode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get batchNumber => $composableBuilder(
+    column: $table.batchNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get inspectionLocation => $composableBuilder(
+    column: $table.inspectionLocation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get inspectionNotes => $composableBuilder(
+    column: $table.inspectionNotes,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -20911,6 +22061,56 @@ class $$InspectionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get establishmentName => $composableBuilder(
+    column: $table.establishmentName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get establishmentAddress => $composableBuilder(
+    column: $table.establishmentAddress,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get district => $composableBuilder(
+    column: $table.district,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get jurisdiction => $composableBuilder(
+    column: $table.jurisdiction,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sellerOrManufacturer => $composableBuilder(
+    column: $table.sellerOrManufacturer,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get brandName => $composableBuilder(
+    column: $table.brandName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get barcode => $composableBuilder(
+    column: $table.barcode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get batchNumber => $composableBuilder(
+    column: $table.batchNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get inspectionLocation => $composableBuilder(
+    column: $table.inspectionLocation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get inspectionNotes => $composableBuilder(
+    column: $table.inspectionNotes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<double> get riskScore => $composableBuilder(
     column: $table.riskScore,
     builder: (column) => ColumnOrderings(column),
@@ -21048,6 +22248,50 @@ class $$InspectionsTableAnnotationComposer
 
   GeneratedColumn<String> get overallStatus => $composableBuilder(
     column: $table.overallStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get establishmentName => $composableBuilder(
+    column: $table.establishmentName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get establishmentAddress => $composableBuilder(
+    column: $table.establishmentAddress,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get district =>
+      $composableBuilder(column: $table.district, builder: (column) => column);
+
+  GeneratedColumn<String> get jurisdiction => $composableBuilder(
+    column: $table.jurisdiction,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sellerOrManufacturer => $composableBuilder(
+    column: $table.sellerOrManufacturer,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get brandName =>
+      $composableBuilder(column: $table.brandName, builder: (column) => column);
+
+  GeneratedColumn<String> get barcode =>
+      $composableBuilder(column: $table.barcode, builder: (column) => column);
+
+  GeneratedColumn<String> get batchNumber => $composableBuilder(
+    column: $table.batchNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get inspectionLocation => $composableBuilder(
+    column: $table.inspectionLocation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get inspectionNotes => $composableBuilder(
+    column: $table.inspectionNotes,
     builder: (column) => column,
   );
 
@@ -21391,6 +22635,16 @@ class $$InspectionsTableTableManager
                 Value<String> saleChannel = const Value.absent(),
                 Value<String> referenceDate = const Value.absent(),
                 Value<String> overallStatus = const Value.absent(),
+                Value<String?> establishmentName = const Value.absent(),
+                Value<String?> establishmentAddress = const Value.absent(),
+                Value<String?> district = const Value.absent(),
+                Value<String?> jurisdiction = const Value.absent(),
+                Value<String?> sellerOrManufacturer = const Value.absent(),
+                Value<String?> brandName = const Value.absent(),
+                Value<String?> barcode = const Value.absent(),
+                Value<String?> batchNumber = const Value.absent(),
+                Value<String?> inspectionLocation = const Value.absent(),
+                Value<String?> inspectionNotes = const Value.absent(),
                 Value<double?> riskScore = const Value.absent(),
                 Value<String> syncState = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -21409,6 +22663,16 @@ class $$InspectionsTableTableManager
                 saleChannel: saleChannel,
                 referenceDate: referenceDate,
                 overallStatus: overallStatus,
+                establishmentName: establishmentName,
+                establishmentAddress: establishmentAddress,
+                district: district,
+                jurisdiction: jurisdiction,
+                sellerOrManufacturer: sellerOrManufacturer,
+                brandName: brandName,
+                barcode: barcode,
+                batchNumber: batchNumber,
+                inspectionLocation: inspectionLocation,
+                inspectionNotes: inspectionNotes,
                 riskScore: riskScore,
                 syncState: syncState,
                 createdAt: createdAt,
@@ -21429,6 +22693,16 @@ class $$InspectionsTableTableManager
                 Value<String> saleChannel = const Value.absent(),
                 required String referenceDate,
                 Value<String> overallStatus = const Value.absent(),
+                Value<String?> establishmentName = const Value.absent(),
+                Value<String?> establishmentAddress = const Value.absent(),
+                Value<String?> district = const Value.absent(),
+                Value<String?> jurisdiction = const Value.absent(),
+                Value<String?> sellerOrManufacturer = const Value.absent(),
+                Value<String?> brandName = const Value.absent(),
+                Value<String?> barcode = const Value.absent(),
+                Value<String?> batchNumber = const Value.absent(),
+                Value<String?> inspectionLocation = const Value.absent(),
+                Value<String?> inspectionNotes = const Value.absent(),
                 Value<double?> riskScore = const Value.absent(),
                 Value<String> syncState = const Value.absent(),
                 required DateTime createdAt,
@@ -21447,6 +22721,16 @@ class $$InspectionsTableTableManager
                 saleChannel: saleChannel,
                 referenceDate: referenceDate,
                 overallStatus: overallStatus,
+                establishmentName: establishmentName,
+                establishmentAddress: establishmentAddress,
+                district: district,
+                jurisdiction: jurisdiction,
+                sellerOrManufacturer: sellerOrManufacturer,
+                brandName: brandName,
+                barcode: barcode,
+                batchNumber: batchNumber,
+                inspectionLocation: inspectionLocation,
+                inspectionNotes: inspectionNotes,
                 riskScore: riskScore,
                 syncState: syncState,
                 createdAt: createdAt,
@@ -26033,6 +27317,8 @@ typedef $$WeightVerificationsTableCreateCompanionBuilder =
       required String measuredUnit,
       required String scaleIdentifier,
       Value<String?> evidenceImageRelPath,
+      Value<String?> remarks,
+      Value<String> legalBasisStatus,
       required DateTime measuredAt,
       Value<int> rowid,
     });
@@ -26046,6 +27332,8 @@ typedef $$WeightVerificationsTableUpdateCompanionBuilder =
       Value<String> measuredUnit,
       Value<String> scaleIdentifier,
       Value<String?> evidenceImageRelPath,
+      Value<String?> remarks,
+      Value<String> legalBasisStatus,
       Value<DateTime> measuredAt,
       Value<int> rowid,
     });
@@ -26126,6 +27414,16 @@ class $$WeightVerificationsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get remarks => $composableBuilder(
+    column: $table.remarks,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get legalBasisStatus => $composableBuilder(
+    column: $table.legalBasisStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<DateTime> get measuredAt => $composableBuilder(
     column: $table.measuredAt,
     builder: (column) => ColumnFilters(column),
@@ -26199,6 +27497,16 @@ class $$WeightVerificationsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get remarks => $composableBuilder(
+    column: $table.remarks,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get legalBasisStatus => $composableBuilder(
+    column: $table.legalBasisStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get measuredAt => $composableBuilder(
     column: $table.measuredAt,
     builder: (column) => ColumnOrderings(column),
@@ -26267,6 +27575,14 @@ class $$WeightVerificationsTableAnnotationComposer
 
   GeneratedColumn<String> get evidenceImageRelPath => $composableBuilder(
     column: $table.evidenceImageRelPath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get remarks =>
+      $composableBuilder(column: $table.remarks, builder: (column) => column);
+
+  GeneratedColumn<String> get legalBasisStatus => $composableBuilder(
+    column: $table.legalBasisStatus,
     builder: (column) => column,
   );
 
@@ -26343,6 +27659,8 @@ class $$WeightVerificationsTableTableManager
                 Value<String> measuredUnit = const Value.absent(),
                 Value<String> scaleIdentifier = const Value.absent(),
                 Value<String?> evidenceImageRelPath = const Value.absent(),
+                Value<String?> remarks = const Value.absent(),
+                Value<String> legalBasisStatus = const Value.absent(),
                 Value<DateTime> measuredAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => WeightVerificationsCompanion(
@@ -26354,6 +27672,8 @@ class $$WeightVerificationsTableTableManager
                 measuredUnit: measuredUnit,
                 scaleIdentifier: scaleIdentifier,
                 evidenceImageRelPath: evidenceImageRelPath,
+                remarks: remarks,
+                legalBasisStatus: legalBasisStatus,
                 measuredAt: measuredAt,
                 rowid: rowid,
               ),
@@ -26367,6 +27687,8 @@ class $$WeightVerificationsTableTableManager
                 required String measuredUnit,
                 required String scaleIdentifier,
                 Value<String?> evidenceImageRelPath = const Value.absent(),
+                Value<String?> remarks = const Value.absent(),
+                Value<String> legalBasisStatus = const Value.absent(),
                 required DateTime measuredAt,
                 Value<int> rowid = const Value.absent(),
               }) => WeightVerificationsCompanion.insert(
@@ -26378,6 +27700,8 @@ class $$WeightVerificationsTableTableManager
                 measuredUnit: measuredUnit,
                 scaleIdentifier: scaleIdentifier,
                 evidenceImageRelPath: evidenceImageRelPath,
+                remarks: remarks,
+                legalBasisStatus: legalBasisStatus,
                 measuredAt: measuredAt,
                 rowid: rowid,
               ),

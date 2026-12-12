@@ -149,8 +149,14 @@ void main() {
         raw.close();
 
         final db = AppDatabase(NativeDatabase(dbFile));
-        addTearDown(db.close);
-        await verifyV5SchemaAndRows(db, expectedInspectionId: 'insp-v$fromVer');
+        try {
+          await verifyV5SchemaAndRows(
+            db,
+            expectedInspectionId: 'insp-v$fromVer',
+          );
+        } finally {
+          await db.close();
+        }
       }
     });
 

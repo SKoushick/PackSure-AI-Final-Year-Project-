@@ -14,18 +14,21 @@ import '../../camera/presentation/package_camera_screen.dart';
 import '../../image_quality/domain/image_quality_service.dart';
 import '../../ocr/domain/inspection_ocr_service.dart';
 import '../../ocr/domain/ocr_models.dart';
+import '../../reports/domain/android_pdf_launcher.dart';
 import '../../reports/domain/inspection_pdf_generator.dart';
 import 'ocr_review_panel.dart';
 
 class InspectionFlowScreen extends ConsumerStatefulWidget {
   const InspectionFlowScreen({
     super.key,
+    this.existingInspectionId,
     this.initialProductName = 'Golden Crunch Digestive Biscuits',
     this.initialCategory = 'Biscuits',
     this.sourceComplaintId,
     required this.onFinished,
   });
 
+  final String? existingInspectionId;
   final String initialProductName;
   final String initialCategory;
   final String? sourceComplaintId;
@@ -46,6 +49,19 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
   bool _isGeneratingPdf = false;
 
   late final TextEditingController _productCtrl;
+  final _estNameCtrl = TextEditingController();
+  final _estAddrCtrl = TextEditingController();
+  final _districtCtrl = TextEditingController(text: 'Pune');
+  final _jurisdictionCtrl = TextEditingController(
+    text: 'Pune Division - Zone A',
+  );
+  final _sellerCtrl = TextEditingController();
+  final _brandCtrl = TextEditingController();
+  final _barcodeCtrl = TextEditingController();
+  final _batchCtrl = TextEditingController();
+  final _locationCtrl = TextEditingController();
+  final _notesCtrl = TextEditingController();
+
   late String _category;
   String _packageType = 'Pre-packed Retail Pouch';
   String _saleChannel = 'RETAIL';
@@ -71,8 +87,11 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
   List<ExtractedDeclaration> _declarations = [];
   String _inspectorDecision = 'PENDING_REVIEW';
   final _rationaleCtrl = TextEditingController();
+  final _declaredQtyCtrl = TextEditingController(text: '200');
+  String _declaredUnit = 'g';
   final _weightCtrl = TextEditingController(text: '198.6');
   final _scaleCtrl = TextEditingController(text: 'Mettler-Cal-IND-402');
+  final _weightRemarksCtrl = TextEditingController();
 
   static const _categories = [
     'Biscuits',
@@ -101,14 +120,69 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
     _category = _categories.contains(widget.initialCategory)
         ? widget.initialCategory
         : 'Biscuits';
+    if (widget.existingInspectionId != null) {
+      _loadExistingDraft(widget.existingInspectionId!);
+    }
+  }
+
+  Future<void> _loadExistingDraft(String id) async {
+    final inspRepo = ref.read(inspectionRepoProvider);
+    final ocrRepo = ref.read(ocrRepoProvider);
+    final existing = await inspRepo.getInspectionById(id);
+    if (existing == null || !mounted) return;
+    final imgs = await inspRepo.getPanelImagesForInspection(id);
+    final decls = await ocrRepo.getDeclarationsForInspection(id);
+    final weight = await inspRepo.getWeightVerification(id);
+    if (!mounted) return;
+    setState(() {
+      _inspectionId = existing.id;
+      _productCtrl.text = existing.productName;
+      _category = _categories.contains(existing.category)
+          ? existing.category
+          : 'Biscuits';
+      _packageType = existing.packageType;
+      _saleChannel = existing.saleChannel;
+      _estNameCtrl.text = existing.establishmentName ?? '';
+      _estAddrCtrl.text = existing.establishmentAddress ?? '';
+      _districtCtrl.text = existing.district ?? 'Pune';
+      _jurisdictionCtrl.text =
+          existing.jurisdiction ?? 'Pune Division - Zone A';
+      _sellerCtrl.text = existing.sellerOrManufacturer ?? '';
+      _brandCtrl.text = existing.brandName ?? '';
+      _barcodeCtrl.text = existing.barcode ?? '';
+      _batchCtrl.text = existing.batchNumber ?? '';
+      _locationCtrl.text = existing.inspectionLocation ?? '';
+      _notesCtrl.text = existing.inspectionNotes ?? '';
+      _panelImages = imgs;
+      _declarations = decls;
+      if (weight != null) {
+        _declaredQtyCtrl.text = '${weight.declaredQtyValue}';
+        _declaredUnit = weight.declaredQtyUnit;
+        _weightCtrl.text = '${weight.measuredWeightValue}';
+        _scaleCtrl.text = weight.scaleIdentifier;
+        _weightRemarksCtrl.text = weight.remarks ?? '';
+      }
+    });
   }
 
   @override
   void dispose() {
     _productCtrl.dispose();
+    _estNameCtrl.dispose();
+    _estAddrCtrl.dispose();
+    _districtCtrl.dispose();
+    _jurisdictionCtrl.dispose();
+    _sellerCtrl.dispose();
+    _brandCtrl.dispose();
+    _barcodeCtrl.dispose();
+    _batchCtrl.dispose();
+    _locationCtrl.dispose();
+    _notesCtrl.dispose();
     _rationaleCtrl.dispose();
+    _declaredQtyCtrl.dispose();
     _weightCtrl.dispose();
     _scaleCtrl.dispose();
+    _weightRemarksCtrl.dispose();
     _qualityOverrideCtrl.dispose();
     super.dispose();
   }
@@ -120,19 +194,52 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
       return;
     }
     final repo = ref.read(inspectionRepoProvider);
-    final id = await repo.createDraftInspection(
-      inspectorId: 'demo-inspector-1',
-      productName: name,
-      category: _category,
-      packageType: _packageType,
-      saleChannel: _saleChannel,
-      sourceComplaintId: widget.sourceComplaintId,
-    );
-    setState(() {
-      _inspectionId = id;
-      _step = 1;
-    });
-    _toast('Inspection draft saved locally in SQLite');
+    if (_inspectionId == null) {
+      final id = await repo.createDraftInspection(
+        inspectorId: 'demo-inspector-1',
+        productName: name,
+        category: _category,
+        packageType: _packageType,
+        saleChannel: _saleChannel,
+        sourceComplaintId: widget.sourceComplaintId,
+        establishmentName: _estNameCtrl.text.trim(),
+        establishmentAddress: _estAddrCtrl.text.trim(),
+        district: _districtCtrl.text.trim(),
+        jurisdiction: _jurisdictionCtrl.text.trim(),
+        sellerOrManufacturer: _sellerCtrl.text.trim(),
+        brandName: _brandCtrl.text.trim(),
+        barcode: _barcodeCtrl.text.trim(),
+        batchNumber: _batchCtrl.text.trim(),
+        inspectionLocation: _locationCtrl.text.trim(),
+        inspectionNotes: _notesCtrl.text.trim(),
+      );
+      setState(() {
+        _inspectionId = id;
+        _step = 1;
+      });
+      _toast('Inspection draft saved locally in SQLite');
+    } else {
+      await repo.updateDraftInspection(
+        inspectionId: _inspectionId!,
+        inspectorId: 'demo-inspector-1',
+        productName: name,
+        category: _category,
+        packageType: _packageType,
+        saleChannel: _saleChannel,
+        establishmentName: _estNameCtrl.text.trim(),
+        establishmentAddress: _estAddrCtrl.text.trim(),
+        district: _districtCtrl.text.trim(),
+        jurisdiction: _jurisdictionCtrl.text.trim(),
+        sellerOrManufacturer: _sellerCtrl.text.trim(),
+        brandName: _brandCtrl.text.trim(),
+        barcode: _barcodeCtrl.text.trim(),
+        batchNumber: _batchCtrl.text.trim(),
+        inspectionLocation: _locationCtrl.text.trim(),
+        inspectionNotes: _notesCtrl.text.trim(),
+      );
+      setState(() => _step = 1);
+      _toast('Inspection draft updated in SQLite');
+    }
   }
 
   InspectionImage? _imageForPanel(String panelType) {
@@ -197,6 +304,26 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
 
   Future<void> _deletePanel(InspectionImage img) async {
     if (_inspectionId == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Delete ${img.panelType} Photo?'),
+        content: const Text(
+          'This removes the captured image from local app storage.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
     final repo = ref.read(inspectionRepoProvider);
     await repo.deletePanelImage(
       imageId: img.id,
@@ -512,7 +639,20 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
   }
 
   Future<void> _finalizeAndGenerateReport() async {
+    if (!_hasFrontAndBack) {
+      _toast('Front and Back package images are required before finalization.');
+      return;
+    }
+    if (_bundleEvaluation == null) {
+      _toast('Run Legal Validation (Step 5) before finalization.');
+      return;
+    }
+    final declared = double.tryParse(_declaredQtyCtrl.text.trim());
     final measured = double.tryParse(_weightCtrl.text.trim());
+    if (declared == null || !declared.isFinite || declared <= 0) {
+      _toast('Enter a valid positive declared net quantity');
+      return;
+    }
     if (measured == null || !measured.isFinite || measured <= 0) {
       _toast('Enter a valid positive measured weight');
       return;
@@ -521,13 +661,17 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
     final inspRepo = ref.read(inspectionRepoProvider);
     await inspRepo.saveWeightVerification(
       inspectionId: _inspectionId!,
-      declaredQtyValue: 200.0,
-      declaredQtyUnit: 'g',
+      declaredQtyValue: declared,
+      declaredQtyUnit: _declaredUnit,
       measuredWeightValue: measured,
-      measuredUnit: 'g',
+      measuredUnit: _declaredUnit,
       scaleIdentifier: _scaleCtrl.text.trim().isEmpty
           ? 'Unverified Scale'
           : _scaleCtrl.text.trim(),
+      remarks: _weightRemarksCtrl.text.trim().isEmpty
+          ? null
+          : _weightRemarksCtrl.text.trim(),
+      legalBasisStatus: 'MANUAL_REVIEW_REQUIRED',
     );
 
     final executedResults =
@@ -682,14 +826,50 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (_inspectionId != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(
+              'Resuming Draft ID: $_inspectionId',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: PackSureColors.teal700,
+              ),
+            ),
+          ),
         TextField(
           controller: _productCtrl,
           decoration: const InputDecoration(
-            labelText: 'Product Name',
+            labelText: 'Product Name *',
             border: OutlineInputBorder(),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _brandCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Brand',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                controller: _barcodeCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Barcode / GTIN',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
         DropdownButtonFormField<String>(
           initialValue: _category,
           decoration: const InputDecoration(
@@ -701,7 +881,7 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
               .toList(),
           onChanged: (v) => setState(() => _category = v ?? 'Biscuits'),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         DropdownButtonFormField<String>(
           initialValue: _packageType,
           decoration: const InputDecoration(
@@ -717,7 +897,7 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
           onChanged: (v) =>
               setState(() => _packageType = v ?? 'Pre-packed Retail Pouch'),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         SegmentedButton<String>(
           segments: const [
             ButtonSegment(value: 'RETAIL', label: Text('Retail Store')),
@@ -726,17 +906,94 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
           selected: {_saleChannel},
           onSelectionChanged: (s) => setState(() => _saleChannel = s.first),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _estNameCtrl,
+          decoration: const InputDecoration(
+            labelText: 'Shop / Establishment Name',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _estAddrCtrl,
+          decoration: const InputDecoration(
+            labelText: 'Establishment Address / Location',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _districtCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'District',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                controller: _jurisdictionCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Jurisdiction',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _sellerCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Seller / Manufacturer',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                controller: _batchCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Batch / Lot No.',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _notesCtrl,
+          maxLines: 2,
+          decoration: const InputDecoration(
+            labelText: 'Inspection Notes',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 16),
         FilledButton(
           onPressed: _startDraft,
-          child: const Text('Save Draft & Open Capture'),
+          child: Text(
+            _inspectionId == null
+                ? 'Save Draft & Open Capture'
+                : 'Update Draft & Continue',
+          ),
         ),
       ],
     );
   }
 
   Widget _buildStep2() {
-    const panels = ['FRONT', 'BACK', 'SIDE'];
+    const panels = ['FRONT', 'BACK', 'SIDE', 'EVIDENCE'];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1180,13 +1437,48 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
           'Physical Weight Verification (Post-Label)',
           style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
         ),
+        const SizedBox(height: 4),
+        const Text(
+          'First Schedule MPE table is PENDING_VERIFICATION; weight variance is recorded with MANUAL_REVIEW_REQUIRED.',
+          style: TextStyle(fontSize: 11.5, color: PackSureColors.warning),
+        ),
         const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              flex: 2,
+              child: TextField(
+                controller: _declaredQtyCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Declared Qty',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: DropdownButtonFormField<String>(
+                initialValue: _declaredUnit,
+                decoration: const InputDecoration(
+                  labelText: 'Unit',
+                  border: OutlineInputBorder(),
+                ),
+                items: const ['g', 'kg', 'ml', 'L']
+                    .map((u) => DropdownMenuItem(value: u, child: Text(u)))
+                    .toList(),
+                onChanged: (v) => setState(() => _declaredUnit = v ?? 'g'),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
         TextField(
           controller: _weightCtrl,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            labelText: 'Measured Weight (g)',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: 'Measured Weight ($_declaredUnit)',
+            border: const OutlineInputBorder(),
           ),
         ),
         const SizedBox(height: 10),
@@ -1197,7 +1489,43 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
             border: OutlineInputBorder(),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _weightRemarksCtrl,
+          decoration: const InputDecoration(
+            labelText: 'Weight Verification Remarks',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Card(
+          color: PackSureColors.navy50,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Pre-Finalization Checklist',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                ),
+                const SizedBox(height: 4),
+                Text('Product: ${_productCtrl.text.trim()} ($_category)'),
+                Text(
+                  'Establishment: ${_estNameCtrl.text.trim().isEmpty ? 'Not entered' : _estNameCtrl.text.trim()}',
+                ),
+                Text(
+                  'Images: ${_panelImages.length} panel(s) • Front+Back ready: $_hasFrontAndBack',
+                ),
+                Text(
+                  'OCR Declarations: ${_declarations.length} • Legal Rules Run: ${_bundleEvaluation?.executedRuleCount ?? 0}',
+                ),
+                Text('Inspector Decision: $_inspectorDecision'),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
         FilledButton(
           onPressed: _finalizeAndGenerateReport,
           child: const Text('Finalize & Save Local Report'),
@@ -1241,6 +1569,47 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
           ),
         ),
         const SizedBox(height: 12),
+        if (latest != null) ...[
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.tonalIcon(
+                  onPressed: () async {
+                    final file = await ref
+                        .read(appFileStorageProvider)
+                        .resolveRelativePath(latest.localPdfPath);
+                    final res = await AndroidPdfLauncher.openPdf(file.path);
+                    if (!res.success) {
+                      _toast(res.errorMessage ?? 'Unable to open PDF');
+                    }
+                  },
+                  icon: const Icon(Icons.open_in_new_rounded),
+                  label: const Text('Open PDF'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton.tonalIcon(
+                  onPressed: () async {
+                    final file = await ref
+                        .read(appFileStorageProvider)
+                        .resolveRelativePath(latest.localPdfPath);
+                    final res = await AndroidPdfLauncher.sharePdf(
+                      file.path,
+                      title: 'PackSure AI Report • ${_productCtrl.text.trim()}',
+                    );
+                    if (!res.success) {
+                      _toast(res.errorMessage ?? 'Unable to share PDF');
+                    }
+                  },
+                  icon: const Icon(Icons.share_rounded),
+                  label: const Text('Share PDF'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+        ],
         OutlinedButton.icon(
           onPressed: (_isGeneratingPdf || _snapshotSha256 == null)
               ? null

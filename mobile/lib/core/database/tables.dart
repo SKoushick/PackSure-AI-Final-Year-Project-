@@ -11,6 +11,12 @@ class Users extends Table {
       text().withDefault(const Constant('en'))();
   BoolColumn get isDemoUser => boolean().withDefault(const Constant(true))();
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+  TextColumn get designation => text().nullable()();
+  TextColumn get department => text().nullable()();
+  TextColumn get officeName => text().nullable()();
+  TextColumn get jurisdiction => text().nullable()();
+  TextColumn get district => text().nullable()();
+  TextColumn get stateName => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 
@@ -218,6 +224,16 @@ class Inspections extends Table {
   TextColumn get saleChannel => text().withDefault(const Constant('RETAIL'))();
   TextColumn get referenceDate => text()();
   TextColumn get overallStatus => text().withDefault(const Constant('DRAFT'))();
+  TextColumn get establishmentName => text().nullable()();
+  TextColumn get establishmentAddress => text().nullable()();
+  TextColumn get district => text().nullable()();
+  TextColumn get jurisdiction => text().nullable()();
+  TextColumn get sellerOrManufacturer => text().nullable()();
+  TextColumn get brandName => text().nullable()();
+  TextColumn get barcode => text().nullable()();
+  TextColumn get batchNumber => text().nullable()();
+  TextColumn get inspectionLocation => text().nullable()();
+  TextColumn get inspectionNotes => text().nullable()();
   RealColumn get riskScore => real().nullable()();
   TextColumn get syncState =>
       text().withDefault(const Constant('LOCAL_ONLY'))();
@@ -391,6 +407,9 @@ class WeightVerifications extends Table {
   TextColumn get measuredUnit => text()();
   TextColumn get scaleIdentifier => text()();
   TextColumn get evidenceImageRelPath => text().nullable()();
+  TextColumn get remarks => text().nullable()();
+  TextColumn get legalBasisStatus =>
+      text().withDefault(const Constant('MANUAL_REVIEW_REQUIRED'))();
   DateTimeColumn get measuredAt => dateTime()();
 
   @override

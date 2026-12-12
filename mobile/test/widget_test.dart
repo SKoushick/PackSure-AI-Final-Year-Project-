@@ -263,12 +263,12 @@ void main() {
       // Inspector
       await tester.tap(find.text('Legal Metrology Inspector'));
       await tester.pumpAndSettle();
-      expect(find.text('SQLite Inspections'), findsOneWidget);
+      expect(find.text('Total Inspections'), findsOneWidget);
 
       // Switch to Customer & test EN -> HI -> TA
       await tester.tap(find.text('Profile'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Switch Role'));
+      await tester.tap(find.text('Logout / Switch Role'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Consumer / Citizen'));
       await tester.pumpAndSettle();

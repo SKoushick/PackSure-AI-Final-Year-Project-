@@ -51,7 +51,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -169,6 +169,54 @@ class AppDatabase extends _$AppDatabase {
           'ALTER TABLE validation_results ADD COLUMN is_reevaluation INTEGER NOT NULL DEFAULT 0;',
         );
       }
+      if (from < 6) {
+        await customStatement('ALTER TABLE users ADD COLUMN designation TEXT;');
+        await customStatement('ALTER TABLE users ADD COLUMN department TEXT;');
+        await customStatement('ALTER TABLE users ADD COLUMN office_name TEXT;');
+        await customStatement(
+          'ALTER TABLE users ADD COLUMN jurisdiction TEXT;',
+        );
+        await customStatement('ALTER TABLE users ADD COLUMN district TEXT;');
+        await customStatement('ALTER TABLE users ADD COLUMN state_name TEXT;');
+        await customStatement(
+          'ALTER TABLE inspections ADD COLUMN establishment_name TEXT;',
+        );
+        await customStatement(
+          'ALTER TABLE inspections ADD COLUMN establishment_address TEXT;',
+        );
+        await customStatement(
+          'ALTER TABLE inspections ADD COLUMN district TEXT;',
+        );
+        await customStatement(
+          'ALTER TABLE inspections ADD COLUMN jurisdiction TEXT;',
+        );
+        await customStatement(
+          'ALTER TABLE inspections ADD COLUMN seller_or_manufacturer TEXT;',
+        );
+        await customStatement(
+          'ALTER TABLE inspections ADD COLUMN brand_name TEXT;',
+        );
+        await customStatement(
+          'ALTER TABLE inspections ADD COLUMN barcode TEXT;',
+        );
+        await customStatement(
+          'ALTER TABLE inspections ADD COLUMN batch_number TEXT;',
+        );
+        await customStatement(
+          'ALTER TABLE inspections ADD COLUMN inspection_location TEXT;',
+        );
+        await customStatement(
+          'ALTER TABLE inspections ADD COLUMN inspection_notes TEXT;',
+        );
+      }
+      if (from >= 2 && from < 6) {
+        await customStatement(
+          'ALTER TABLE weight_verifications ADD COLUMN remarks TEXT;',
+        );
+        await customStatement(
+          "ALTER TABLE weight_verifications ADD COLUMN legal_basis_status TEXT NOT NULL DEFAULT 'MANUAL_REVIEW_REQUIRED';",
+        );
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON;');
@@ -198,7 +246,14 @@ class AppDatabase extends _$AppDatabase {
       UsersCompanion.insert(
         id: 'demo-inspector-1',
         email: const Value('inspector.demo@packsure.local'),
+        phone: const Value('+91-20-2555-0142 (DEMO)'),
         fullName: 'Insp. R. Deshmukh (Local Demo)',
+        designation: const Value('Inspector of Legal Metrology (DEMO)'),
+        department: const Value('Department of Legal Metrology (Demo)'),
+        officeName: const Value('Pune Divisional Metrology Office (DEMO)'),
+        jurisdiction: const Value('Pune Division - Zone A'),
+        district: const Value('Pune'),
+        stateName: const Value('Maharashtra'),
         createdAt: now,
         updatedAt: now,
       ),
