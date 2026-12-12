@@ -6,7 +6,9 @@ import '../../../core/database/app_database.dart';
 import '../../../core/repositories/packsure_repositories.dart';
 import '../../../core/security/local_access_controller.dart';
 import '../../../core/theme/app_theme.dart';
+import 'historical_replay_screen.dart';
 import 'inspection_flow_screen.dart';
+import 'legal_rule_viewer_screen.dart';
 
 class InspectorShell extends ConsumerStatefulWidget {
   const InspectorShell({super.key});
@@ -270,6 +272,18 @@ class _InspectorShellState extends ConsumerState<InspectorShell> {
                 icon: const Icon(Icons.add_a_photo_rounded),
                 label: const Text('Launch 7-Step Inspection'),
               ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const LegalRuleViewerScreen(),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.gavel_rounded),
+                label: const Text('Open Legal Rule Version Viewer'),
+              ),
               const SizedBox(height: 16),
               const Text(
                 'Bundled Legal Rule Versions (SQLite)',
@@ -493,27 +507,17 @@ class _InspectorShellState extends ConsumerState<InspectorShell> {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        onTap: () async {
-                          final snapshot = await inspRepo
-                              .getSnapshotForInspection(item.id);
-                          if (!context.mounted) return;
-                          showDialog(
-                            context: context,
-                            builder: (ctx) => AlertDialog(
-                              title: Text('Snapshot • ${item.inspectionCode}'),
-                              content: Text(
-                                snapshot == null
-                                    ? 'Draft not yet finalized.'
-                                    : 'Bundle: ${snapshot.resolvedRuleBundleVersion}\nSHA-256: ${snapshot.sha256Hash}',
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.pop(ctx),
-                                  child: const Text('Close'),
+                        onTap: () {
+                          Navigator.of(context)
+                              .push(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      HistoricalReplayScreen(inspection: item),
                                 ),
-                              ],
-                            ),
-                          );
+                              )
+                              .then((_) {
+                                if (mounted) setState(() {});
+                              });
                         },
                       ),
                     );
