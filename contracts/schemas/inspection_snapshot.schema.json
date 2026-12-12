@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ImmutableInspectionSnapshot",
+  "type": "object",
+  "required": [
+    "inspection_id",
+    "reference_date",
+    "resolved_rule_bundle_version",
+    "rule_snapshot",
+    "ocr_snapshot",
+    "validation_results",
+    "sha256_hash",
+    "created_at"
+  ],
+  "properties": {
+    "inspection_id": { "type": "string", "format": "uuid" },
+    "reference_date": { "type": "string", "format": "date" },
+    "resolved_rule_bundle_version": { "type": "string" },
+    "rule_snapshot": { "type": "array", "items": { "type": "object" } },
+    "ocr_snapshot": { "type": "object" },
+    "validation_results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["rule_id", "status", "explanation"],
+        "properties": {
+          "rule_id": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": [
+              "COMPLIANT",
+              "POTENTIAL_NON_COMPLIANCE",
+              "EXEMPT",
+              "UNABLE_TO_VERIFY",
+              "MANUAL_REVIEW_REQUIRED"
+            ]
+          },
+          "explanation": { "type": "string" }
+        }
+      }
+    },
+    "sha256_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "created_at": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": false
+}

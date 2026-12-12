@@ -1,0 +1,11 @@
+# PackSure AI (SIH26034) — Legal Source Register
+
+| Source ID | Document / Notification Title | Authority / Publisher | Official URL | Accessed | Verification Scope |
+|---|---|---|---|---|---|
+| **SRC-01** | Legal Metrology Act, 2009 (Act No. 1 of 2010) | Government of India — IndiaCode | `https://www.indiacode.nic.in/handle/123456789/2043` | 11 Dec 2026 | Statutory chapters, SI unit mandate, pre-packaged commodity sections (33–38) |
+| **SRC-02** | Legal Metrology Division — Acts & Rules Portal | Department of Consumer Affairs (DoCA), Ministry of Consumer Affairs | `https://consumeraffairs.nic.in/organisation-and-units/division/legal-metrology/legal-metrology-act-and-rules` | 11 Dec 2026 | Primary portal for LM (PC) Rules, 2011 & consolidated amendments |
+| **SRC-03** | PIB Release: Amendments to LM (PC) Rules, 2011 (`G.S.R. 629(E)` dated 23.06.2017) | Press Information Bureau (PIB), Govt. of India | `https://pib.gov.in` (via DoCA official press release) | 11 Dec 2026 | E-commerce declarations, dual MRP prohibition, legibility, effective 01.01.2018 |
+| **SRC-04** | PIB Release: LM (PC) Amendment Rules, 2021 (`G.S.R. 779(E)` dated 02.11.2021) | Press Information Bureau (PIB), Govt. of India | `https://pib.gov.in` (via DoCA official press release) | 11 Dec 2026 | Unit Sale Price introduction, omission of Rule 5 & Schedule II, count clarity |
+| **SRC-05** | PIB Release: LM (PC) Second Amendment Rules, 2022 (`G.S.R. 577(E)` dated 14.07.2022) | Press Information Bureau (PIB), Govt. of India | `https://pib.gov.in` (via DoCA official press release) | 11 Dec 2026 | Electronics QR code relaxation for descriptive declarations |
+| **SRC-06** | LM (PC) Amendment Rules, 2023 (`G.S.R. 722(E)` dated 06.10.2023) | Department of Consumer Affairs (DoCA) | `https://consumeraffairs.nic.in` | 11 Dec 2026 | Combination/Group/Multi-piece definitions, Rule 6(11) & Rule 26(f)/(g) updates |
+| **SRC-07** | Consolidated LM (PC) Rules, 2011 PDF & Rule 19 / Schedule I MPE Tables | Department of Consumer Affairs (DoCA) / eGazette | `https://egazette.gov.in` / `https://consumeraffairs.nic.in` | *Pending* | Required in Phase 2/3 to resolve `PENDING_VERIFICATION` MPE tables & exact 2026 `6(10k)` G.S.R. |

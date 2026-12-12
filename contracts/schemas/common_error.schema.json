@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PackSureErrorResponse",
+  "type": "object",
+  "required": ["error_code", "message", "timestamp", "request_id"],
+  "properties": {
+    "error_code": { "type": "string" },
+    "message": { "type": "string" },
+    "details": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "field": { "type": "string" },
+          "issue": { "type": "string" }
+        }
+      }
+    },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "request_id": { "type": "string" }
+  },
+  "additionalProperties": false
+}
