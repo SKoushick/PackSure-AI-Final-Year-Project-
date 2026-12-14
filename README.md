@@ -1,99 +1,116 @@
 # PackSure AI — Intelligent Packaged Commodity Inspection & Legal Metrology Compliance System (SIH26034)
 
-> **Academic Decision-Support Notice:** PackSure AI is an offline-first final-year engineering project built for **SIH26034**. It assists with packaged commodity label inspection under the **Legal Metrology (Packaged Commodities) Rules, 2011**, and **does not** provide official government certification, binding enforcement orders, or live government portal integration.
+> **Academic Decision-Support Notice:** PackSure AI is an offline-first final-year engineering project built for **Smart India Hackathon (SIH26034)**. It assists with packaged commodity label inspection under the **Legal Metrology (Packaged Commodities) Rules, 2011**, and **does not** provide official government certification, binding enforcement orders, or live government portal integration.
 
 ---
 
-## 1. Real-World Problem & Objectives
+## 1. Real-World Problem & Solution
 
-Manual inspection of packaged retail commodities for mandatory declarations (Manufacturer/Packer/Importer, Net Quantity, Maximum Retail Price, Dates, Consumer Care, Country of Origin) is time-consuming, inconsistent across channels, and difficult to audit when legal rules change over time.
+Inspecting packaged retail commodities for mandatory declarations (Manufacturer/Packer/Importer, Common/Generic Product Name, Net Quantity & Unit, Maximum Retail Price, Manufacturing/Packing Date, Best Before / Use By, Consumer Care, and Country of Origin) is manual, time-consuming, and difficult to audit when legal rules change over time.
 
-**PackSure AI** aims to:
-1. Capture multi-panel package images offline with real pixel-level image quality feedback.
-2. Extract declarations on-device using Google ML Kit Text Recognition v2 (with manual correction and audit preservation).
-3. Validate declarations against a **deterministic, versioned Legal Metrology rule engine** that never executes unverified or pending amendments.
-4. Preserve immutable inspection snapshots (`SHA-256`), support **Historical Inspection Replay**, and generate offline binary PDF reports.
+**PackSure AI** solves this with an **Android-first, offline-first Flutter application** (`mobile/`) that:
+1. Captures multi-panel package photographs (`FRONT`, `BACK`, `SIDE`, `EVIDENCE`) with real pixel-level Image Quality Assessment (IQA).
+2. Runs **on-device Google ML Kit Text Recognition v2** (Latin & Devanagari) with bounding-box overlays, preserved raw OCR text, and manual correction workflows.
+3. Evaluates declarations through a **deterministic, versioned Legal Metrology rule engine** that never executes pending, conflicting, or unverified amendments.
+4. Stores immutable `SHA-256` inspection snapshots and supports **Historical Inspection Replay** using the exact rule definitions active at the inspection's reference date.
+5. Generates **offline binary PDF inspection reports** with embedded evidence photos and Android `FileProvider` open/share support.
 
 ---
 
-## 2. User Modules
+## 2. User Roles
 
-| Role | Capabilities | Status |
+| Role | Capabilities | Verification Status |
 |---|---|---|
-| **Inspector** | 7-step offline inspection workflow, real camera + pixel IQA, ML Kit OCR (Latin/Devanagari) + Tamil manual transcription, 8-field parser, Legal Rule Engine, Legal Rule Version Viewer, Historical Inspection Replay, Case History, Citizen Complaints, binary PDF reports | Implemented & tested (automated); physical USB device testing pending |
-| **Customer** | English / Hindi / Tamil UI, local label verification advisory, unit-price comparison, local complaint submission & tracking | Implemented & tested locally; external barcode/GTIN registry is simulated/demo |
-| **Seller / Manufacturer** | Pre-print retail & online-listing declaration checks via `LegalRuleEngineService`, stored in isolated `SellerLabelChecks` | Implemented & tested |
+| **Legal Metrology Inspector** | 7-step inspection workflow, live camera capture + pixel IQA, on-device ML Kit OCR (Latin/Devanagari) + Tamil manual fallback, 8-field parser & manual correction, versioned Legal Rule Engine, Legal Rule Version Viewer, Historical Inspection Replay, Case History, Citizen Complaints, weight verification, binary PDF export | Automated tests passing; Camera, IQA, and Latin OCR physically verified on OnePlus 6 (`b7bad999`); Hindi/Tamil/PDF end-to-end physical checks tracked below |
+| **Consumer / Citizen** | English / Hindi / Tamil UI, local label verification advisory, unit-price comparison, local complaint submission & tracking | Automated widget/integration tests passing; external GTIN/barcode registry is local demo data |
+| **Product Seller / Packer** | Preliminary pre-print & e-commerce declaration checks via `LegalRuleEngineService`, stored in isolated `SellerLabelChecks` (never creates/modifies Inspector records) | Automated integration tests passing |
 
 ---
 
 ## 3. System Architecture & Technology Stack
 
-- **Mobile App (`mobile/`):** Flutter + Dart (Material 3, Clean Architecture, `flutter_riverpod`, `go_router`).
-- **Local Database:** SQLite via **Drift ORM** (`schemaVersion => 5`, 23 normalized tables, `PRAGMA foreign_keys = ON`, verified `v1..v5 -> v5` migrations).
-- **Camera & Image Quality Assessment:** `camera` + `permission_handler` + pure-Dart `package:image` (Laplacian blur variance, luminance, glare percentage, resolution, orientation).
-- **On-Device OCR:** `google_mlkit_text_recognition` v2 (Latin + Devanagari native dependency; explicit manual transcription fallback for Tamil, which ML Kit v2 does not support).
-- **Deterministic Legal Rule Engine:** 12 verified/approved rules under `LegalRuleExecutionGuard`; 7 pending/conflicting/expired provisions (`G.S.R. 881(E)`, `128(E)`, `312(E)`, `418(E)`, `826(E)`, `Rule 6(1)(da)`, `Rule 26(e)`) remain guarded inactive.
-- **Offline PDF Reports:** `pdf` package with bundled Noto Sans (English, Hindi, Tamil), embedded evidence images, snapshot & PDF SHA-256 hashes, and `REPLAY` report separation.
-- **Reference Prototype (`src/`):** Original React + TypeScript + Vite prototype preserved untouched at the repository root.
+| Component | Technology | Purpose |
+|---|---|---|
+| **Mobile UI & Navigation** | Flutter (`3.50.3`), Dart (`3.14.3`), Material 3, `flutter_riverpod`, `go_router` | Offline-first Android application with clean feature-based architecture |
+| **Local Database** | SQLite + **Drift ORM** (`schemaVersion = 6`, `sqlite3_flutter_libs`) | 23 normalized tables, `PRAGMA foreign_keys = ON`, forward-only `v1..v6` migrations |
+| **Camera & IQA** | `camera`, `permission_handler`, `package:image` | Live Android camera capture, EXIF orientation baking, Laplacian blur variance, luminance, glare %, resolution checks |
+| **On-Device OCR** | `google_mlkit_text_recognition` v2 + `com.google.mlkit:text-recognition-devanagari:16.0.1` | Offline Latin & Devanagari recognition with bounding boxes and confidence scores; explicit manual transcription for Tamil |
+| **Legal Rule Engine** | Pure Dart deterministic engine (`LegalRuleEngineService`) | 12 verified/approved rules under `LegalRuleExecutionGuard`; 7 pending/conflicting provisions guarded inactive |
+| **PDF Reports** | `pdf` package + bundled Noto Sans (EN/HI/TA) + `MainActivity.kt` `FileProvider` | Offline binary PDF reports (`ORIGINAL` vs `REPLAY`) with `SHA-256` hashes and native Android open/share |
+| **Reference Prototype** | React + TypeScript + Vite (`src/`) | Original web prototype preserved untouched at repository root |
+| **Optional Future Backend** | Python, FastAPI, PostgreSQL, SQLAlchemy, Alembic (`backend/`) | Optional future multi-device sync schema; mobile app does not depend on it |
 
 ---
 
-## 4. Historical Inspection Replay & Offline-First Integrity
+## 4. Verification Matrix (Automated vs Physical Device)
 
-- Finalized inspections store complete serialized rule definitions (`LegalRuleVersionRecord.toSnapshotJson`) and SHA-256 hashes in `InspectionSnapshots`.
-- `HistoricalReplayService` enforces `AppRole.inspector`, reconstructs original OCR & corrected values, verifies rule hashes, and returns `HISTORICAL_VERSION_UNAVAILABLE` if a historical rule is missing or hash-mismatched (never substituting current rules).
-- Replays create separate `isReevaluation: true` validation rows and `REPLAY` PDFs marked `HISTORICAL REPLAY — NOT AN ORIGINAL INSPECTION REPORT`, leaving original records untouched.
+- **Automated Test Suite (`mobile/test/`):** `flutter analyze` (`0` issues) and `flutter test` (**57/57** tests passed) covering Drift `v1..v6` migrations, camera permissions, pixel IQA, ML Kit OCR engine & field extractor, legal rule execution guards, seller/inspector isolation, historical replay integrity, and binary PDF generation.
+- **Physical Device Verification (OnePlus 6 `ONEPLUS A6000`, Android 11, `arm64-v8a`, serial `b7bad999`):**
+  - **PASS:** App launch, Role Selection, Inspector Dashboard, Draft Creation & Resume, Runtime Camera Permission, Real `FRONT`/`BACK`/`SIDE`/`EVIDENCE` Capture, Preview/Retake/Accept, App-Private File Storage, Real-Image IQA + Poor-Quality Warning + Missing-Image Resilience, On-Device ML Kit Latin OCR (`MLKIT_V2_LATIN` with 22 text blocks & bounding boxes persisted to SQLite).
+  - **PENDING (Physical Device):** End-to-end physical tap-through of manual OCR correction persistence, Hindi/Devanagari OCR on physical Hindi packaging, Tamil manual transcription fallback on physical device, and on-device PDF viewer/share sheet.
 
 ---
 
-## 5. Setup & Installation
+## 5. Installation & Setup
 
 ### Prerequisites
-- Flutter SDK (`^3.14.3` Dart SDK) & Java JDK 17
-- Android SDK (`compileSdk 37` configured in `mobile/android/app/build.gradle.kts`)
+- **Flutter SDK:** `3.50.3` (Dart `3.14.3`)
+- **Java JDK:** `17`
+- **Android SDK:** `compileSdk 37` with Android platform-tools (`adb`)
+- **Physical Android Device (recommended):** Android smartphone with USB debugging enabled (verified baseline: OnePlus 6, Android 11, `arm64-v8a`)
 
-### Run Tests & Build Debug APK
-```powershell
-cd mobile
+### Clone & Build
+
+```bash
+git clone https://github.com/SKoushick/PackSure-AI-Final-Year-Project-.git
+cd PackSure-AI-Final-Year-Project-/mobile
+
 flutter pub get
 dart run build_runner build --delete-conflicting-outputs
 flutter analyze
 flutter test
+```
+
+### Build & Install Android APK
+
+```bash
+# Debug APK (for USB testing)
 flutter build apk --debug
-```
 
-To install on a USB-connected Android phone (see [docs/PHASE_6D_4_ANDROID_DEVICE_TESTING_GUIDE.md](docs/PHASE_6D_4_ANDROID_DEVICE_TESTING_GUIDE.md)):
-```powershell
+# Release APK (uses debug signing fallback unless android/key.properties is configured)
+flutter build apk --release
+
+# Install on a connected Android device
 adb devices
-flutter install --debug
+adb install -r build/app/outputs/flutter-apk/app-debug.apk
 ```
 
----
-
-## 6. Testing Results & Honest Limitations
-
-- **Automated Checks:** `flutter analyze` (`0` issues), `flutter test` (**53/53 passed**), `flutter build apk --debug` succeeded.
-- **Measured Processing Latencies (Windows Dart VM, `1920 × 1080` PNG):** IQA `187–255 ms`, Field Extraction `6–9 ms`, Legal Engine `2–4 ms`, PDF Generation `386–759 ms`.
-- **Known Limitations:**
-  - **No Physical Android Device Validation Yet:** `adb devices` was empty during automated verification; live camera capture, native ML Kit OCR, and Android PDF share sheet require on-device testing.
-  - **No Real Annotated Dataset Yet:** `0` real product images exist in the repository; no OCR CER/WER or real-world accuracy metrics are claimed.
-  - **Authentication:** `LocalAccessController` is a `LOCAL_DEMO` role switcher, not production cryptographic authentication.
-  - **Pending Legal Amendments:** 2025–2026 Gazette notifications remain `PENDING_VERIFICATION` / `CONFLICTING_SOURCES` and inactive until raw official PDFs are inspected.
+> **Environment Configuration:** The mobile app runs 100% offline and requires no `.env` file or API keys. See [.env.example](.env.example) only if working on the optional `backend/` schema.
 
 ---
 
-## 7. Screenshots (Placeholders)
+## 6. Database, OCR & Security Notes
 
-> Physical Android device screenshots have not been captured yet (`adb devices` unavailable). Add verified device captures below after running on-device validation:
-- `[Placeholder: Role Selection & Inspector Dashboard]`
-- `[Placeholder: Smart Camera Capture & IQA Feedback]`
-- `[Placeholder: On-Device OCR Review & Legal Validation]`
-- `[Placeholder: Legal Rule Version Viewer & Historical Replay]`
+- **Database & Migrations:** Drift SQLite (`schemaVersion = 6`) initializes automatically on first launch (`packsure_ai_local.sqlite` in app-private storage) with local demo seed data and foreign-key enforcement.
+- **OCR Language Limitations:** Google ML Kit Text Recognition v2 supports **Latin** and **Devanagari** (`com.google.mlkit:text-recognition-devanagari:16.0.1`) and **does not support Tamil script**. For Tamil labels, PackSure AI explicitly flags `MLKIT_V2_UNSUPPORTED_TAMIL`, preserves the original image, and provides manual transcription.
+- **Safeguards:**
+  - Low-confidence OCR suggestions (`LOW_CONFIDENCE`, `MANUAL_REVIEW_REQUIRED`, `UNABLE_TO_EXTRACT`) are never silently promoted to verified legal compliance.
+  - Physical weight verification requires manual entry on a calibrated scale (`weight_verifications`) and is never inferred from OCR or images.
+  - Historical Inspection Replay uses serialized rule snapshots and fails safely (`HISTORICAL_VERSION_UNAVAILABLE`) rather than substituting current rules.
+- **Security & Privacy:** `LocalAccessController` provides a `LOCAL_DEMO` role switcher for academic demonstration — it is **not** production cryptographic authentication. All inspection images, SQLite records, and PDFs remain in Android app-private storage.
 
 ---
 
-## 8. Future Scope (Phase 7+)
+## 7. Known Limitations & Future Scope
 
-- Physical Android device testing and real SKU dataset collection & annotation ([docs/DATASET_COLLECTION_PROTOCOL.md](docs/DATASET_COLLECTION_PROTOCOL.md)).
-- Optional FastAPI + PostgreSQL backend ([contracts/openapi.yaml](contracts/openapi.yaml)), JWT RBAC, and idempotent multi-device cloud synchronization.
-- Interactive Gazette PDF verification for pending 2025–2026 amendments.
+- **No Real Annotated Dataset Yet:** No curated ground-truth commodity image dataset is bundled; OCR precision/recall/F1 metrics on diverse lighting and curved packaging are pending dataset collection (see `docs/DATASET_COLLECTION_PROTOCOL.md`).
+- **Pending Gazette Amendments:** 7 provisions (`G.S.R. 881(E)`, `128(E)`, `312(E)`, `418(E)`, `826(E)`, `Rule 6(1)(da)`, `Rule 26(e)`) remain guarded inactive until verified against official Gazette PDFs.
+- **Future Scope:** Optional FastAPI + PostgreSQL sync (`backend/`), production role-based authentication, Bluetooth weighing-scale integration, and a curated multi-script packaged commodity benchmark dataset.
+
+---
+
+## 8. Documentation & License
+
+- Mobile setup & troubleshooting: [mobile/README.md](mobile/README.md)
+- Architecture & database docs: [docs/FLUTTER_APPLICATION_ARCHITECTURE.md](docs/FLUTTER_APPLICATION_ARCHITECTURE.md), [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md), [docs/LEGAL_COMPLIANCE_MATRIX.md](docs/LEGAL_COMPLIANCE_MATRIX.md)
+- License: [MIT License](LICENSE)

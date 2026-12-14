@@ -996,6 +996,7 @@ class _InspectorShellState extends ConsumerState<InspectorShell> {
                 Expanded(
                   child: DropdownButtonFormField<String>(
                     initialValue: _caseJurisdiction,
+                    isExpanded: true,
                     isDense: true,
                     decoration: const InputDecoration(
                       labelText: 'Jurisdiction',
@@ -1009,7 +1010,13 @@ class _InspectorShellState extends ConsumerState<InspectorShell> {
                               'Nagpur Central',
                             ]
                             .map(
-                              (j) => DropdownMenuItem(value: j, child: Text(j)),
+                              (j) => DropdownMenuItem(
+                                value: j,
+                                child: Text(
+                                  j,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
                             )
                             .toList(),
                     onChanged: (v) {

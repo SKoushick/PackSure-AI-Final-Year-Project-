@@ -188,6 +188,10 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
     super.dispose();
   }
 
+  void _goToStep(int nextStep) {
+    setState(() => _step = nextStep);
+  }
+
   Future<void> _startDraft() async {
     final name = _productCtrl.text.trim();
     if (name.isEmpty) {
@@ -216,8 +220,8 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
       );
       setState(() {
         _inspectionId = id;
-        _step = 1;
       });
+      _goToStep(1);
       _toast('Inspection draft saved locally in SQLite');
     } else {
       await repo.updateDraftInspection(
@@ -238,7 +242,7 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
         inspectionLocation: _locationCtrl.text.trim(),
         inspectionNotes: _notesCtrl.text.trim(),
       );
-      setState(() => _step = 1);
+      _goToStep(1);
       _toast('Inspection draft updated in SQLite');
     }
   }
@@ -818,7 +822,7 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
             if (_step == 0 || _step == 6) {
               widget.onFinished();
             } else {
-              setState(() => _step -= 1);
+              _goToStep(_step - 1);
             }
           },
         ),
@@ -832,17 +836,22 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
             backgroundColor: PackSureColors.navy100,
           ),
           Expanded(
-            child: ListView(
+            child: SingleChildScrollView(
+              key: ValueKey(_step),
+              primary: false,
               padding: const EdgeInsets.all(16),
-              children: [
-                if (_step == 0) _buildStep1(),
-                if (_step == 1) _buildStep2(),
-                if (_step == 2) _buildStep3(),
-                if (_step == 3) _buildStep4(),
-                if (_step == 4) _buildStep5(),
-                if (_step == 5) _buildStep6(),
-                if (_step == 6) _buildStep7(),
-              ],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_step == 0) _buildStep1(),
+                  if (_step == 1) _buildStep2(),
+                  if (_step == 2) _buildStep3(),
+                  if (_step == 3) _buildStep4(),
+                  if (_step == 4) _buildStep5(),
+                  if (_step == 5) _buildStep6(),
+                  if (_step == 6) _buildStep7(),
+                ],
+              ),
             ),
           ),
         ],
@@ -1097,6 +1106,9 @@ class _InspectionFlowScreenState extends ConsumerState<InspectionFlowScreen> {
                 icon: const Icon(Icons.delete_outline),
               ),
             FilledButton.tonal(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(88, 40),
+              ),
               onPressed: _isCapturing ? null : () => _capturePanel(panel),
               child: Text(img == null ? 'Capture' : 'Retake'),
             ),

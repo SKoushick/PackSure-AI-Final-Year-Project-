@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:packsure_ai/core/database/app_database.dart';
 import 'package:packsure_ai/core/repositories/packsure_repositories.dart';
 import 'package:packsure_ai/core/storage/app_file_storage.dart';
+import 'package:packsure_ai/core/theme/app_theme.dart';
 import 'package:packsure_ai/features/inspector/presentation/inspector_shell.dart';
 import 'package:sqlite3/sqlite3.dart' as raw_sqlite;
 
@@ -150,7 +151,10 @@ void main() {
         await tester.pumpWidget(
           UncontrolledProviderScope(
             container: container,
-            child: const MaterialApp(home: InspectorShell()),
+            child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const InspectorShell(),
+          ),
           ),
         );
         await tester.runAsync(
@@ -171,6 +175,72 @@ void main() {
 
         expect(find.textContaining('DEMO PROFILE'), findsOneWidget);
         expect(find.text('Edit Demo Profile'), findsOneWidget);
+
+        await tester.runAsync(() async {
+          container.dispose();
+          await db.close();
+        });
+      },
+    );
+
+    testWidgets(
+      'InspectionFlowScreen Step 1 -> Step 2 renders FRONT, BACK, SIDE, EVIDENCE cards',
+      (tester) async {
+        final db = AppDatabase(NativeDatabase.memory());
+        final tempDir = Directory.systemTemp.createTempSync(
+          'packsure_flow_step2_',
+        );
+        addTearDown(() {
+          if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+        });
+        final container = ProviderContainer(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            appFileStorageProvider.overrideWithValue(
+              AppFileStorage(overrideRoot: tempDir),
+            ),
+          ],
+        );
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const InspectorShell(),
+          ),
+          ),
+        );
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 200)),
+        );
+        await tester.pump();
+        await tester.pump();
+
+        await tester.tap(find.text('Start New Inspection'));
+        await tester.pumpAndSettle();
+
+        final saveBtn = find.text('Save Draft & Open Capture');
+        await tester.scrollUntilVisible(
+          saveBtn,
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(saveBtn);
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 250)),
+        );
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.text('FRONT Panel'), findsOneWidget);
+        expect(find.text('BACK Panel'), findsOneWidget);
+        expect(find.text('SIDE Panel'), findsOneWidget);
+        expect(find.text('EVIDENCE Panel'), findsOneWidget);
+        // Verify FRONT Panel is actually inside the visible viewport (not scrolled off-top)
+        final frontTop = tester.getTopLeft(find.text('FRONT Panel')).dy;
+        expect(frontTop, greaterThan(50));
+        expect(frontTop, lessThan(500));
+        expect(find.text('Capture'), findsNWidgets(4));
 
         await tester.runAsync(() async {
           container.dispose();
